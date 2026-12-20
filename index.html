@@ -155,7 +155,7 @@ function hasVal(p){return live(p)!=null||p.value!=null}
 function cryLive(){var s=0,miss=0;S.crypto.forEach(function(c){var pr=CG[COIN[tick(c.coin)]];if(pr!=null)s+=c.qty*pr;else{s+=c.cost;miss++}});return {v:s,ok:Object.keys(CG).length>0,miss:miss}}
 function ensureIsin(){var ch=false;['etfs','quality','sell'].forEach(function(k){S[k].forEach(function(p){if(!p.isin&&ISIN[p.name]){p.isin=ISIN[p.name];ch=true}})});if(ch)persist()}
 function loadPrices(){
-  fetch('prices.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.prices){PR=d;if($('sheet').hidden)render(true)}}).catch(function(){});
+  fetch('prices.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.prices){PR=d;markMilestones();if($('sheet').hidden)render(true)}}).catch(function(){});
   var ids={};S.crypto.forEach(function(c){var i=COIN[tick(c.coin)];if(i)ids[i]=1});var l=Object.keys(ids);if(!l.length)return;
   fetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=eur&ids='+l.join(',')).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;Object.keys(d).forEach(function(k){if(d[k]&&d[k].eur!=null)CG[k]=d[k].eur});if($('sheet').hidden)render(true)}).catch(function(){});
 }
@@ -210,6 +210,7 @@ function irr(){
   var ys=cf.map(function(f){return (D(f[0])-D(t0))/864e5/365}),npv=function(r){var s=0;for(var i=0;i<cf.length;i++)s+=cf[i][1]/Math.pow(1+r,ys[i]);return s};
   var lo=-0.95,hi=3;if(npv(lo)*npv(hi)>0)return null;for(var k=0;k<200;k++){var m=(lo+hi)/2;if(npv(m)>0)lo=m;else hi=m}return (lo+hi)/2;
 }
+function markMilestones(){if(!PR.asOf)return;var v=T().value,ch=false;if(S.msBase==null){S.msBase=v;ch=true}S.milestones.forEach(function(m){if(!m.reached&&m.amount>S.msBase&&v>=m.amount){m.reached=today();ch=true}});if(ch)persist()}
 function izfLine(){var r=irr();if(r==null)return '';var v=r*100;return '<div class="row" style="border:0;padding:6px 0 0"><span class="lbl">Interner Zinsfuß (IZF) p. a.</span><b class="num '+(v>=0?'pos':'neg')+'" style="white-space:nowrap">'+pct(v,2)+'</b></div>'}
 function gainBars(t){
   var rows=[['ETFs',t.etfC,t.etfV],['Aktien',t.aktC,t.aktV],['Krypto',t.kryC,t.kryV]];
@@ -238,7 +239,7 @@ function vHome(){
   h+=gainBars(t);
   h+='<div class="kpis"><div class="kpi"><span class="lbl">G&V gesamt (realisiert)</span><b class="num '+(all.g+all.l>=0?'pos':'neg')+'">'+sgn(all.g+all.l)+'</b></div><div class="kpi"><span class="lbl">G&V '+yr+'</span><b class="num '+(y.g+y.l>=0?'pos':'neg')+'">'+sgn(y.g+y.l)+'</b></div></div><div style="height:12px"></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount}),next=ms.find(function(m){return m.amount>t.value});
-  if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card"><h2>Nächster Meilenstein</h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--acc)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel'+(prev?' · zuletzt erreicht: '+eur0(prev.amount):'')+'</div></div>'}
+  if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card"><h2>Nächster Meilenstein</h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--acc)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel'+(prev?' · zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):''):'')+'</div></div>'}
   if(!S.sales.length&&!S.etfs.length)h+='<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen und unter Verkäufe deine Verkäufe ein.</p></div>';
   return h;
 }
@@ -307,7 +308,7 @@ function vGoals(){
   h+='<div class="row"><b>Summe</b><b class="num">'+pct(is,2)+' → '+pct(zs,0)+'</b></div><p class="hint">Bezogen auf den gesamten Marktwert ('+eur0(tot)+'). Ziel je Aktie änderst du durch Antippen.</p></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount});
   h+='<div class="card"><h2>Meilensteine <button class="add" data-a="paEdit">Annahme '+pct(S.pa,1)+' p. a.</button></h2>';
-  ms.forEach(function(m){var ok=tot>=m.amount;h+='<button class="row" data-a="msEdit" data-id="'+m.id+'"><span class="l"><span class="'+(ok?'pos':'soft')+'">'+(ok?'✓':'○')+'</span> <b class="num">'+eur0(m.amount)+'</b></span><span class="r '+(ok?'soft':'')+'">'+esc(m.date)+'</span></button>'});
+  ms.forEach(function(m){var ok=tot>=m.amount;h+='<button class="row" data-a="msEdit" data-id="'+m.id+'"><span class="l"><span class="'+(ok?'pos':'soft')+'">'+(ok?'✓':'○')+'</span> <b class="num">'+eur0(m.amount)+'</b></span><span class="r '+(ok?'soft':'')+'">'+(ok&&m.reached?'erreicht '+dDE(m.reached):esc(m.date))+'</span></button>'});
   h+='<button class="add" data-a="msNew">+ Meilenstein</button><p class="hint">Daten sind deine Schätzungen. ✓ = Marktwert hat den Betrag erreicht.</p></div>';
   h+='<div class="card"><h2>Kursziele</h2>';S.targets.forEach(function(x){h+='<button class="row" data-a="tgEdit" data-id="'+x.id+'"><span class="l">'+esc(x.name)+'</span><span class="r num">Ziel bei '+eur(x.target)+'</span></button>'});h+='<button class="add" data-a="tgNew">+ Kursziel</button></div>';
   var neg=S.quality.concat(S.sell).filter(function(p){return hasVal(p)&&val(p)<p.cost}).sort(function(a,b){return (val(a)-a.cost)-(val(b)-b.cost)}),nl=sum(neg,function(p){return val(p)-p.cost});
@@ -364,7 +365,7 @@ function save(){
   if(e.type==='sale'){var name=v('fName');if(!name)return toast('Bitte ein Wertpapier eingeben');var o={date:v('fDate')||today(),name:name,amt:numIn(v('fAmt')),note:v('fNote'),cat:v('fCat')};upsert(S.sales,e.id,o)}
   else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
   else if(e.type==='cry'){var c=v('fName'),q=numIn(v('fQty')),k=numIn(v('fCost'));if(!c||q==null||k==null)return toast('Coin, Anzahl und Ausgaben ausfüllen');var pr=numIn(v('fPrice'));upsert(S.crypto,e.id,{coin:c,qty:q,cost:k,price:pr!=null?pr:(q?k/q:0),date:v('fDate'),note:v('fNote')})}
-  else if(e.type==='ms'){var a=numIn(v('fA'));if(a==null)return toast('Bitte einen Betrag eingeben');upsert(S.milestones,e.id,{amount:a,date:v('fD')})}
+  else if(e.type==='ms'){var a=numIn(v('fA'));if(a==null)return toast('Bitte einen Betrag eingeben');var o={amount:a,date:v('fD')};if($('fR'))o.reached=v('fR')||null;upsert(S.milestones,e.id,o)}
   else if(e.type==='tg'){var tn=v('fA'),tz=numIn(v('fD'));if(!tn||tz==null)return toast('Name und Zielkurs ausfüllen');upsert(S.targets,e.id,{name:tn,target:tz})}
   else if(e.type==='alloc'){S.alloc[e.key]=numIn(v('fA'))||0}
   else if(e.type==='pa'){S.pa=numIn(v('fA'))||0}
@@ -391,7 +392,7 @@ var A={
   year:function(b){ui.year=b.dataset.y;ui.showAllG=ui.showAllL=false;render(true)},
   more:function(b){ui[b.dataset.k]=!ui[b.dataset.k];render(true)},
   msNew:function(){simpleForm('ms','Meilenstein',[['fA','Betrag (€)','',1],['fD','Datum (Schätzung)','']],null)},
-  msEdit:function(b){var m=S.milestones.find(function(x){return x.id===b.dataset.id});simpleForm('ms','Meilenstein',[['fA','Betrag (€)',numOut(m.amount,2),1],['fD','Datum (Schätzung)',m.date]],m)},
+  msEdit:function(b){var m=S.milestones.find(function(x){return x.id===b.dataset.id});simpleForm('ms','Meilenstein',[['fA','Betrag (€)',numOut(m.amount,2),1],['fD','Datum (Schätzung)',m.date]],m);var d=document.createElement('div');d.innerHTML='<label class="f" for="fR">Erstmals erreicht am</label><input id="fR" type="date" value="'+esc(m.reached||'')+'">';$('fD').after(d)},
   tgNew:function(){simpleForm('tg','Kursziel',[['fA','Wertpapier',''],['fD','Ziel bei (€)','',1]],null)},
   tgEdit:function(b){var x=S.targets.find(function(y){return y.id===b.dataset.id});simpleForm('tg','Kursziel',[['fA','Wertpapier',x.name],['fD','Ziel bei (€)',numOut(x.target),1]],x)},
   allocEdit:function(b){simpleForm('alloc','Ziel-Anteil',[['fA','Ziel in %',numOut(S.alloc[b.dataset.k]),1]],null);ED.key=b.dataset.k},
