@@ -1,5 +1,5 @@
 // Service Worker des Kassabuchs: App-Dateien offline bereithalten (Netz zuerst, sonst Cache)
-const CACHE = "investieren-v1";
+const CACHE = "investieren-v2";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "icon-192.png", "icon-180.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -16,10 +16,11 @@ self.addEventListener("fetch", e => {
   const own = url.origin === location.origin;
   const lib = ["www.gstatic.com", "fonts.googleapis.com", "fonts.gstatic.com"].includes(url.hostname);
   if (!own && !lib) return; // Firebase-Datenverkehr nicht anfassen
+  const key = own && url.pathname.endsWith("prices.json") ? new Request(url.origin + url.pathname) : e.request;
   e.respondWith(
     fetch(e.request).then(r => {
-      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+      if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(key, copy)); }
       return r;
-    }).catch(() => caches.match(e.request))
+    }).catch(() => caches.match(key))
   );
 });
