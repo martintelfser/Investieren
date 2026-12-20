@@ -426,10 +426,11 @@ async function readImport(){
 }
 function offerImport(d){
   if(!d)return;
+  if(d.type!=='irr'&&!(d.sales||[]).length&&!(d.etfs||[]).length&&!(d.quality||[]).length){toast('Import-Link enthält keine Daten – nichts geändert');return}
   if(d.type==='irr'){S.irrFlows=d.flows;S.irrSince=d.since;persist();render(true);toast('IZF-Daten übernommen');return}
   sheet('<h3>Daten übernehmen?</h3><p>'+(d.sales||[]).length+' Verkäufe, '+((d.etfs||[]).length+(d.quality||[]).length+(d.sell||[]).length)+' Positionen und '+(d.crypto||[]).length+' Krypto-Käufe aus deiner Tabelle übernehmen?</p><p class="hint">Vorhandene Daten in der App werden dabei ersetzt.</p><div class="btns"><button class="btn" id="impNo">Abbrechen</button><button class="btn pri" id="impYes">Übernehmen</button></div>');
   $('impNo').onclick=close;
-  $('impYes').onclick=function(){S=fix(d);persist();close();ui.tab='home';render();toast('Daten übernommen')};
+  $('impYes').onclick=function(){try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}if(!d.irrFlows&&S.irrFlows){d.irrFlows=S.irrFlows;d.irrSince=S.irrSince}S=fix(d);persist();close();ui.tab='home';render();toast('Daten übernommen')};
 }
 
 /* ---------- Start ---------- */
