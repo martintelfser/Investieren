@@ -200,9 +200,22 @@ function cumLine(list){
 var ui={tab:'home',year:'',q:'',showAllG:false,showAllL:false,open:{}};
 var TABS=[['home','Übersicht','<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>'],['sales','Verkäufe','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'],['depot','Depot','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/>'],['gv','G&V','<path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>'],['goals','Ziele','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>']];
 
+function gainBars(t){
+  var rows=[['ETFs',t.etfC,t.etfV],['Aktien',t.aktC,t.aktV],['Krypto',t.kryC,t.kryV]];
+  function bar(c,v,sc,hgt){var b=Math.min(c,v),g=Math.max(0,v-c),l=Math.max(0,c-v);
+    return '<div style="display:flex;height:'+hgt+'px;border-radius:8px;overflow:hidden;background:var(--chip)"><i style="width:'+(b/sc*100).toFixed(2)+'%;background:var(--etf)"></i><i style="width:'+(g/sc*100).toFixed(2)+'%;background:var(--pos)"></i><i style="width:'+(l/sc*100).toFixed(2)+'%;background:repeating-linear-gradient(45deg,var(--neg) 0 6px,transparent 6px 10px)"></i></div>'}
+  function lab(n,c,v,big){var d=v-c;return '<div class="row" style="border:0;padding:'+(big?'0':'10px 0 0')+' 0 4px"><span'+(big?' style="font-weight:700"':'')+'>'+n+'</span><span class="num"><span class="soft">'+eur0(c)+'</span> <b class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+eur0(d)+'</b></span></div>'}
+  var h='<div class="card"><h2>Eingezahlt und Kursgewinn</h2>'+lab('Gesamt',t.cost,t.value,1)+bar(t.cost,t.value,Math.max(t.cost,t.value),26);
+  h+='<div class="row" style="border:0;padding:4px 0 6px"><span class="lbl">= Marktwert</span><b class="num">'+eur0(t.value)+'</b></div>';
+  var sc=Math.max.apply(null,rows.map(function(r){return Math.max(r[1],r[2])}).concat([1]));
+  rows.forEach(function(r){h+=lab(r[0],r[1],r[2])+bar(r[1],r[2],sc,14)});
+  h+='<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:10px"><span><span style="color:var(--etf)">■</span> Eingezahlt</span><span><span style="color:var(--pos)">■</span> Kursgewinn</span><span><span style="color:var(--neg)">▨</span> Kursverlust</span></div></div>';
+  return h;
+}
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
   var h='<div class="card"><div class="lbl">Marktwert'+(PR.asOf?' · Kurse aus Scalable vom '+esc(PR.asOf):(S.mktDate?' laut Scalable, Stand '+esc(S.mktDate):''))+'</div><div class="big num">'+eur(t.value)+'</div><div class="'+(diff>=0?'pos':'neg')+' num" style="font-weight:700">'+sgn(diff)+' ('+pct(t.cost?diff/t.cost*100:0)+') gegenüber eingezahlt</div></div>';
+  h+=gainBars(t);
   h+='<div class="card"><div class="lbl">Eingezahltes Geld</div><div class="big num">'+eur(t.cost)+'</div><div class="hint">Das ist die Summe, die du investiert hast – <b>nicht</b> dein aktueller Depotstand.</div>';
   h+='<div style="display:flex;gap:16px;align-items:center;margin-top:12px">'+donut([{v:t.etfC,c:'var(--etf)'},{v:t.aktC,c:'var(--akt)'},{v:t.kryC,c:'var(--kry)'}],96)+'<div style="font-size:14px;line-height:1.9">';
   [['ETFs',t.etfC,'var(--etf)'],['Aktien',t.aktC,'var(--akt)'],['Krypto',t.kryC,'var(--kry)']].forEach(function(r){h+='<div><span style="color:'+r[2]+'">●</span> '+r[0]+' <b class="num">'+pct(t.cost?r[1]/t.cost*100:0)+'</b> <span class="soft num">'+eur0(r[1])+'</span></div>'});
