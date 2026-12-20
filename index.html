@@ -225,7 +225,13 @@ function gainBars(t){
 }
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
-  var h='<div class="card"><div class="lbl">Marktwert'+(PR.asOf?' · Kurse aus Scalable vom '+esc(PR.asOf):'')+'</div><div class="big num">'+eur(t.value)+'</div><div class="'+(diff>=0?'pos':'neg')+' num" style="font-weight:700">'+sgn(diff)+' ('+pct(t.cost?diff/t.cost*100:0)+')</div><div class="row" style="border:0;padding:8px 0 0"><span class="lbl">Eingezahltes Geld</span><b class="num">'+eur(t.cost)+'</b></div>'+izfLine();
+  var up=diff>=0,col=up?'pos':'neg',g='display:grid;grid-template-columns:22px 1fr auto;align-items:baseline;row-gap:6px';
+  var h='<div class="card">'+(PR.asOf?'<div class="lbl" style="margin-bottom:10px">Kurse aus Scalable vom '+esc(PR.asOf)+'</div>':'');
+  h+='<div class="num" style="'+g+'"><span></span><span class="soft" style="font-size:15px">Eingezahltes Geld</span><span style="font-size:20px;text-align:right">'+eur(t.cost)+'</span>';
+  h+='<span class="'+col+'" style="font-size:20px;font-weight:700">'+(up?'+':'−')+'</span><span class="soft" style="font-size:15px">'+(up?'Kursgewinn':'Kursverlust')+' <span class="'+col+'">('+pct(t.cost?Math.abs(diff)/t.cost*100:0)+')</span></span><span class="'+col+'" style="font-size:20px;text-align:right">'+eur(Math.abs(diff))+'</span></div>';
+  h+='<div style="border-top:2px solid var(--ink);margin:8px 0 6px"></div>';
+  h+='<div class="num" style="'+g+'"><span style="font-size:22px;font-weight:700">=</span><span style="font-size:15px;font-weight:700">Marktwert</span><span style="font-size:27px;font-weight:700;text-align:right">'+eur(t.value)+'</span></div>';
+  h+='<div style="border-top:1px solid var(--line);margin:12px 0 2px"></div>'+izfLine();
   h+='<div style="display:flex;gap:16px;align-items:center;margin-top:12px">'+donut([{v:t.etfV,c:'var(--etf)'},{v:t.aktV,c:'var(--akt)'},{v:t.kryV,c:'var(--kry)'}],96)+'<div style="font-size:14px;line-height:1.9">';
   [['ETFs',t.etfV,'var(--etf)'],['Aktien',t.aktV,'var(--akt)'],['Krypto',t.kryV,'var(--kry)']].forEach(function(r){h+='<div><span style="color:'+r[2]+'">●</span> '+r[0]+' <b class="num">'+pct(t.value?r[1]/t.value*100:0)+'</b> <span class="soft num">'+eur0(r[1])+'</span></div>'});
   h+='</div></div></div>';
