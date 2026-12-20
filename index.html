@@ -200,6 +200,17 @@ function cumLine(list){
 var ui={tab:'home',year:'',q:'',showAllG:false,showAllL:false,open:{}};
 var TABS=[['home','Übersicht','<path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z"/>'],['sales','Verkäufe','<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/>'],['depot','Depot','<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 13h18"/>'],['gv','G&V','<path d="M4 20V4M4 20h16M8 16v-4M12 16V8M16 16v-6"/>'],['goals','Ziele','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>']];
 
+function irr(){
+  if(!S.irrFlows||!S.irrFlows.length)return null;
+  var t=T(),since=S.irrSince||'0000';
+  var cf=S.irrFlows.map(function(f){return [f[0],f[1]]});
+  S.sales.forEach(function(x){if(x.amt!=null&&x.cat!=='Krypto'&&x.date>since)cf.push([x.date,x.amt])});
+  var end=today();cf.push([end,t.etfV+t.aktV]);
+  var t0=cf.reduce(function(m,f){return f[0]<m?f[0]:m},'9999');var D=function(s){return new Date(s+'T12:00:00')};
+  var ys=cf.map(function(f){return (D(f[0])-D(t0))/864e5/365}),npv=function(r){var s=0;for(var i=0;i<cf.length;i++)s+=cf[i][1]/Math.pow(1+r,ys[i]);return s};
+  var lo=-0.95,hi=3;if(npv(lo)*npv(hi)>0)return null;for(var k=0;k<200;k++){var m=(lo+hi)/2;if(npv(m)>0)lo=m;else hi=m}return (lo+hi)/2;
+}
+function izfLine(){var r=irr();if(r==null)return '';var v=r*100;return '<div class="row" style="border:0;padding:6px 0 0"><span class="lbl">Interner Zinsfuß (IZF) p. a.</span><b class="num '+(v>=0?'pos':'neg')+'" style="white-space:nowrap">'+pct(v,2)+'</b></div>'}
 function gainBars(t){
   var rows=[['ETFs',t.etfC,t.etfV],['Aktien',t.aktC,t.aktV],['Krypto',t.kryC,t.kryV]];
   function bar(c,v,sc,hgt){var b=Math.min(c,v),g=Math.max(0,v-c),l=Math.max(0,c-v);
@@ -214,12 +225,15 @@ function gainBars(t){
 }
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
-  var h='<div class="card"><div class="lbl">Marktwert'+(PR.asOf?' · Kurse aus Scalable vom '+esc(PR.asOf):(S.mktDate?' laut Scalable, Stand '+esc(S.mktDate):''))+'</div><div class="big num">'+eur(t.value)+'</div><div class="'+(diff>=0?'pos':'neg')+' num" style="font-weight:700">'+sgn(diff)+' ('+pct(t.cost?diff/t.cost*100:0)+') gegenüber eingezahlt</div></div>';
-  h+=gainBars(t);
+  var h='<div class="card"><div class="lbl">Marktwert'+(PR.asOf?' · Kurse aus Scalable vom '+esc(PR.asOf):'')+'</div><div class="big num">'+eur(t.value)+'</div><div class="'+(diff>=0?'pos':'neg')+' num" style="font-weight:700">'+sgn(diff)+' ('+pct(t.cost?diff/t.cost*100:0)+')</div>'+izfLine();
+  h+='<div style="display:flex;gap:16px;align-items:center;margin-top:12px">'+donut([{v:t.etfV,c:'var(--etf)'},{v:t.aktV,c:'var(--akt)'},{v:t.kryV,c:'var(--kry)'}],96)+'<div style="font-size:14px;line-height:1.9">';
+  [['ETFs',t.etfV,'var(--etf)'],['Aktien',t.aktV,'var(--akt)'],['Krypto',t.kryV,'var(--kry)']].forEach(function(r){h+='<div><span style="color:'+r[2]+'">●</span> '+r[0]+' <b class="num">'+pct(t.value?r[1]/t.value*100:0)+'</b> <span class="soft num">'+eur0(r[1])+'</span></div>'});
+  h+='</div></div></div>';
   h+='<div class="card"><div class="lbl">Eingezahltes Geld</div><div class="big num">'+eur(t.cost)+'</div><div class="hint">Das ist die Summe, die du investiert hast – <b>nicht</b> dein aktueller Depotstand.</div>';
   h+='<div style="display:flex;gap:16px;align-items:center;margin-top:12px">'+donut([{v:t.etfC,c:'var(--etf)'},{v:t.aktC,c:'var(--akt)'},{v:t.kryC,c:'var(--kry)'}],96)+'<div style="font-size:14px;line-height:1.9">';
   [['ETFs',t.etfC,'var(--etf)'],['Aktien',t.aktC,'var(--akt)'],['Krypto',t.kryC,'var(--kry)']].forEach(function(r){h+='<div><span style="color:'+r[2]+'">●</span> '+r[0]+' <b class="num">'+pct(t.cost?r[1]/t.cost*100:0)+'</b> <span class="soft num">'+eur0(r[1])+'</span></div>'});
   h+='</div></div></div>';
+  h+=gainBars(t);
   h+='<div class="kpis"><div class="kpi"><span class="lbl">G&V gesamt (realisiert)</span><b class="num '+(all.g+all.l>=0?'pos':'neg')+'">'+sgn(all.g+all.l)+'</b></div><div class="kpi"><span class="lbl">G&V '+yr+'</span><b class="num '+(y.g+y.l>=0?'pos':'neg')+'">'+sgn(y.g+y.l)+'</b></div></div><div style="height:12px"></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount}),next=ms.find(function(m){return m.amount>t.value});
   if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card"><h2>Nächster Meilenstein</h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--acc)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel'+(prev?' · zuletzt erreicht: '+eur0(prev.amount):'')+'</div></div>'}
@@ -346,7 +360,7 @@ function simpleForm(type,title,fields,obj){
 function save(){
   var e=ED,v=function(i){var x=$(i);return x?x.value.trim():''};
   if(e.type==='sale'){var name=v('fName');if(!name)return toast('Bitte ein Wertpapier eingeben');var o={date:v('fDate')||today(),name:name,amt:numIn(v('fAmt')),note:v('fNote'),cat:v('fCat')};upsert(S.sales,e.id,o)}
-  else if(e.type==='pos'){var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;upsert(S[e.sec],e.id,p)}
+  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
   else if(e.type==='cry'){var c=v('fName'),q=numIn(v('fQty')),k=numIn(v('fCost'));if(!c||q==null||k==null)return toast('Coin, Anzahl und Ausgaben ausfüllen');var pr=numIn(v('fPrice'));upsert(S.crypto,e.id,{coin:c,qty:q,cost:k,price:pr!=null?pr:(q?k/q:0),date:v('fDate'),note:v('fNote')})}
   else if(e.type==='ms'){var a=numIn(v('fA'));if(a==null)return toast('Bitte einen Betrag eingeben');upsert(S.milestones,e.id,{amount:a,date:v('fD')})}
   else if(e.type==='tg'){var tn=v('fA'),tz=numIn(v('fD'));if(!tn||tz==null)return toast('Name und Zielkurs ausfüllen');upsert(S.targets,e.id,{name:tn,target:tz})}
@@ -354,11 +368,12 @@ function save(){
   else if(e.type==='pa'){S.pa=numIn(v('fA'))||0}
   persist();close();render(true);toast('Gespeichert');
 }
+function addFlow(a){if(!S.irrFlows||Math.abs(a)<0.005)return;S.irrFlows.push([today(),Math.round(a*100)/100])}
 function upsert(arr,id,o){if(id){var x=arr.find(function(y){return y.id===id});Object.assign(x,o)}else{o.id=uid();arr.push(o)}}
 function listOf(e){return {sale:S.sales,pos:e.sec&&S[e.sec],cry:S.crypto,ms:S.milestones,tg:S.targets}[e.type]}
 function del(){
   var b=$('delB');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';return}
-  var arr=listOf(ED),i=arr.findIndex(function(y){return y.id===ED.id});if(i>-1)arr.splice(i,1);persist();close();render(true);toast('Gelöscht');
+  var arr=listOf(ED),i=arr.findIndex(function(y){return y.id===ED.id});if(i>-1){if(ED.type==='pos')addFlow(arr[i].cost);arr.splice(i,1)}persist();close();render(true);toast('Gelöscht');
 }
 
 /* ---------- Ereignisse ---------- */
@@ -411,6 +426,7 @@ async function readImport(){
 }
 function offerImport(d){
   if(!d)return;
+  if(d.type==='irr'){S.irrFlows=d.flows;S.irrSince=d.since;persist();render(true);toast('IZF-Daten übernommen');return}
   sheet('<h3>Daten übernehmen?</h3><p>'+(d.sales||[]).length+' Verkäufe, '+((d.etfs||[]).length+(d.quality||[]).length+(d.sell||[]).length)+' Positionen und '+(d.crypto||[]).length+' Krypto-Käufe aus deiner Tabelle übernehmen?</p><p class="hint">Vorhandene Daten in der App werden dabei ersetzt.</p><div class="btns"><button class="btn" id="impNo">Abbrechen</button><button class="btn pri" id="impYes">Übernehmen</button></div>');
   $('impNo').onclick=close;
   $('impYes').onclick=function(){S=fix(d);persist();close();ui.tab='home';render();toast('Daten übernommen')};
