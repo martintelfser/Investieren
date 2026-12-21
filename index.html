@@ -450,7 +450,7 @@ function vGoals(){
   [['etf','ETFs',t.etfV,'var(--etf)'],['aktien','Aktien',t.aktV,'var(--akt)'],['krypto','Krypto',t.kryV,'var(--kry)']].forEach(function(r){var ist=tot?r[2]/tot*100:0,z=S.alloc[r[0]]||0;
     h+='<div class="row" style="border:0;padding:6px 0 0"><span>'+r[1]+'</span><span class="num">'+pct(ist)+' → <button class="add" data-a="allocEdit" data-k="'+r[0]+'" style="min-height:28px">'+pct(z,0)+'</button></span></div><div class="bar"><i style="width:'+ist.toFixed(1)+'%;background:'+r[3]+'"></i><em style="left:'+z+'%"></em></div>'});
   h+='</div>';
-  h+='<div class="card"><h2 class="hd"><span>Einzelaktien</span> <span class="lbl" style="margin-left:auto">Ist → Ziel · fehlt</span></h2>';
+  h+='<div class="card"><h2 class="hd"><span>Einzelaktien</span> <span class="lbl" style="margin-left:auto">Ist → Ziel</span></h2>';
   var q=S.quality.slice().sort(function(a,b){return val(b)-val(a)}),zs=0,is=0;
   q.forEach(function(p){var ist=tot?val(p)/tot*100:0,z=p.target||0,miss=Math.max(0,z/100*tot-val(p));zs+=z;is+=ist;
     h+='<button class="row" data-a="posEdit" data-sec="quality" data-id="'+p.id+'">'+(ist>=z&&z>0?itl('check','g'):itl('target','b'))+'<span class="l"><div class="t">'+esc(p.name)+'</div><div class="bar"><i style="width:'+Math.min(100,z?ist/z*100:0).toFixed(1)+'%;background:'+(ist>=z?'var(--pos)':'var(--etf)')+'"></i></div></span><span class="r num"><div>'+pct(ist,2)+' → '+pct(z,0)+'</div><div class="'+(miss>0?'':'soft')+'" style="font-size:13px">'+(miss>0?'fehlt '+eur0(miss):'erreicht')+'</div></span></button>'});
