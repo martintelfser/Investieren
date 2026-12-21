@@ -341,6 +341,7 @@ function vGoals(){
   neg.forEach(function(p){h+='<div class="row"><span>'+esc(p.name)+'</span><span class="num neg">'+eur(val(p)-p.cost)+'</span></div>'});
   h+=neg.length?'<div class="row"><b>Verrechenbarer Verlust</b><b class="num neg">'+eur(nl)+'</b></div><p class="hint num">Bei 26 % entspricht das bis zu '+eur(-nl*0.26)+' Steuerersparnis, sofern genug Aktiengewinne da sind.</p>':'<p class="hint">Keine Aktie im Minus.</p>';
   h+='<label class="f" for="taxNote">Notiz</label><textarea id="taxNote">'+esc(S.taxNote)+'</textarea></div>';
+  h+='<div class="card"><h2>Daten-Datei importieren</h2><p class="hint">Für Dateien, die Claude dir schickt (z. B. Kaufdaten). Es wird nur ergänzt, was in der Datei steht.</p><label class="btn block" for="impFile" style="display:flex;align-items:center;justify-content:center">Datei auswählen</label><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></div>';
   return h;
 }
 
@@ -373,8 +374,13 @@ function chLoad(){var o=CH,key=(o.isin||o.cg)+'|'+(o.kind==='coin'?o.tf:'');
   if(o.kind==='pos'){if(!o.isin){o.data={err:'Keine ISIN hinterlegt.'};chRender();return}
     fetch('charts/'+o.isin+'.json?d='+encodeURIComponent(PR.asOf||'')).then(function(r){return r.ok?r.json():null}).then(function(d){CHC[key]=d||{err:'Für dieses Wertpapier gibt es noch keinen Kursverlauf.'};if(CH===o){o.data=CHC[key];chRender()}}).catch(function(){if(CH===o){o.data={err:'Kursverlauf nicht erreichbar.'};chRender()}})}
   else{if(!o.cg){o.data={err:'Für diesen Coin gibt es keinen Kursverlauf.'};chRender();return}
-    var days={w:7,m:30,y:365,x:365}[o.tf];
-    fetch('https://api.coingecko.com/api/v3/coins/'+o.cg+'/market_chart?vs_currency=eur&days='+days).then(function(r){return r.ok?r.json():null}).then(function(d){var v=d&&d.prices?{pts:d.prices.map(function(p){return [p[0]/6e4,p[1]]})}:{err:'Kursverlauf von CoinGecko nicht erreichbar.'};CHC[key]=v;if(CH===o){o.data=v;chRender()}}).catch(function(){if(CH===o){o.data={err:'Kursverlauf von CoinGecko nicht erreichbar.'};chRender()}})}
+    var fin=function(v){CHC[key]=v;if(CH===o){o.data=v;chRender()}};
+    var cg=function(){var days={w:7,m:30,y:365,x:365}[o.tf];fetch('https://api.coingecko.com/api/v3/coins/'+o.cg+'/market_chart?vs_currency=eur&days='+days).then(function(r){return r.ok?r.json():null}).then(function(d){fin(d&&d.prices?{pts:d.prices.map(function(p){return [p[0]/6e4,p[1]]}),short:o.tf==='x'}:{err:'Kursverlauf nicht erreichbar.'})}).catch(function(){fin({err:'Kursverlauf nicht erreichbar.'})})};
+    var iv={w:['1h',168],m:['4h',186],y:['1d',366],x:['1w',1000]}[o.tf],B='https://data-api.binance.vision/api/v3/klines?interval='+iv[0]+'&limit='+iv[1]+'&symbol=';
+    var kl=function(sym){return fetch(B+sym).then(function(r){if(!r.ok)throw 0;return r.json()})};
+    Promise.all([kl(tick(o.coin)+'USDT'),kl('EURUSDT')]).then(function(r){var eu={},ks=Object.keys,ek;r[1].forEach(function(k){eu[k[0]]=+k[4]});ek=r[1].map(function(k){return k[0]});
+      var near=function(t){if(eu[t])return eu[t];var b=ek[0];for(var i=0;i<ek.length;i++){if(ek[i]<=t)b=ek[i];else break}return eu[b]};
+      var pts=r[0].map(function(k){var e=near(k[0]);return e?[(k[0]+(k[6]-k[0])/2)/6e4,+k[4]/e]:null}).filter(Boolean);if(pts.length<2)throw 0;fin({pts:pts})}).catch(cg)}
 }
 function chPts(){var o=CH,d=o.data;if(!d||d.err)return null;if(o.kind==='coin')return d.pts;return d[o.tf]||null}
 function chSvg(){var o=CH,pts=chPts();if(!o.data)return '<div class="chmsg">Kursverlauf wird geladen …</div>';if(!pts||pts.length<2)return '<div class="chmsg">'+esc((o.data&&o.data.err)||'Kein Kursverlauf vorhanden.')+'</div>';
@@ -390,7 +396,7 @@ function chSvg(){var o=CH,pts=chPts();if(!o.data)return '<div class="chmsg">Kurs
   if(o.sel!=null&&bs[o.sel]){var b=bs[o.sel],x=X(new Date(b.d).getTime()),y=Y(b.p),d=(last/b.p-1)*100,w=132,h=50,right=x<R-w-16,bx=right?x+12:x-w-12,by=Math.min(Math.max(y-h/2,2),Bm-h),pc=(d>=0?'+':'−')+pct(Math.abs(d),1);
     s+='<g class="chtip"><rect x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+w+'" height="'+h+'" rx="10"/><rect x="'+bx.toFixed(1)+'" y="'+(by+8).toFixed(1)+'" width="3" height="'+(h-16)+'" rx="1.5" style="fill:#1D9E75;stroke:none"/><text x="'+(bx+12).toFixed(1)+'" y="'+(by+20).toFixed(1)+'" class="chq">'+numOut(b.q)+' × '+eur(b.p)+'</text><text x="'+(bx+12).toFixed(1)+'" y="'+(by+39).toFixed(1)+'" class="cht">'+dDE(b.d)+'</text><text x="'+(bx+w-10).toFixed(1)+'" y="'+(by+39).toFixed(1)+'" text-anchor="end" class="'+(d>=0?'pos':'neg')+'" style="font-size:11px;font-weight:700;fill:currentColor">'+pc+'</text></g>'}
   var hid=o.buys.length-bs.length;
-  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Kursverlauf '+esc(o.name)+' mit '+bs.length+' Käufen">'+s+'</svg><p class="hint" style="margin:2px 0 0">'+(bs.length?'Grüne Punkte = Käufe, antippen für Details.':'Keine Käufe in diesem Zeitraum.')+(hid>0&&o.tf!=='x'?' '+hid+(hid===1?' weiterer Kauf':' weitere Käufe')+' bei MAX.':'')+(o.kind==='coin'&&o.tf==='x'?' Bei Krypto reicht der Verlauf 1 Jahr zurück.':'')+'</p>'}
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Kursverlauf '+esc(o.name)+' mit '+bs.length+' Käufen">'+s+'</svg><p class="hint" style="margin:2px 0 0">'+(bs.length?'Grüne Punkte = Käufe, antippen für Details.':'Keine Käufe in diesem Zeitraum.')+(hid>0&&o.tf!=='x'?' '+hid+(hid===1?' weiterer Kauf':' weitere Käufe')+' bei MAX.':'')+(o.data&&o.data.short?' Voller Verlauf gerade nicht erreichbar, gezeigt wird 1 Jahr.':'')+'</p>'}
 function chRender(){var o=CH,d=o.has?o.val-o.cost:null;
   var h='<h3 style="margin-bottom:2px">'+esc(o.name.replace(/ \(Acc\)$/,''))+'</h3><div class="hint" style="margin:0 0 8px">'+numOut(o.qty)+' Stk · Wert <b class="num">'+eur0(o.val)+'</b>'+(d!=null?' · <b class="num '+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'−')+eur0(Math.abs(d))+'</b>':'')+'</div>';
   h+='<div class="chips" role="group" aria-label="Zeitraum">'+TFS.map(function(t){return '<button class="chip'+(o.tf===t[0]?' on':'')+'" data-a="chTf" data-tf="'+t[0]+'" aria-pressed="'+(o.tf===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
@@ -486,6 +492,7 @@ document.addEventListener('change',function(e){
   if(t.id==='fCat'&&ED)ED.catTouched=true;
   else if(t.id==='cryVal'){S.cryptoValue=numIn(t.value);persist();render(true);toast('Gespeichert')}
   else if(t.id==='mktDate'){S.mktDate=t.value.trim();persist();toast('Gespeichert')}
+  else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'))offerImport(d);else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
   else if(t.id==='taxNote'){S.taxNote=t.value;persist();toast('Notiz gespeichert')}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close();else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='gotoMs'){e.preventDefault();A.gotoMs()}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='buyTip'){e.preventDefault();A.buyTip(e.target)}});
