@@ -364,7 +364,7 @@ function render(keep){
   var v=document.querySelector('main'),st=v.scrollTop;
   var tt=TABS.find(function(x){return x[0]===ui.tab});
   $('hTitle').textContent=tt[1];
-  $('hSub').textContent=CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':'Nur auf diesem Gerät gespeichert';
+  $('hSub').textContent=CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':'Nur auf diesem Gerät gespeichert – hier tippen zum Sichern';$('hSub').style.cursor=CLOUD.state==='an'?'':'pointer';$('hSub').onclick=CLOUD.state==='an'?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
   $('view').innerHTML={home:vHome,sales:vSales,depot:vDepot,gv:vGv,goals:vGoals}[ui.tab]();
   $('nav').innerHTML=TABS.map(function(x){return '<button data-a="tab" data-t="'+x[0]+'" class="'+(ui.tab===x[0]?'on':'')+'"'+(ui.tab===x[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg>'+x[1]+'</button>'}).join('');
   v.scrollTop=keep?st:0;
