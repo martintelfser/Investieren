@@ -23,6 +23,7 @@ header{background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inse
 header h1{margin:0;font-size:20px;font-weight:700}
 header small{opacity:.8;font-size:13px}
 .hwrap{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:12px;flex:none;overflow:hidden;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}.logo img{display:block;width:100%;height:100%}.logo:focus-visible{outline-color:#fff}.ltog{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:6px;font-size:14px;font-weight:700;color:var(--acc)}.ltog .ico{width:18px;height:18px}
+.gvr{display:grid;grid-template-columns:minmax(0,1fr) 38% 76px;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;min-height:44px;border-top:1px solid var(--line)}.hd+.gvr{border-top:0}.gn{font-size:14px;font-weight:600;line-height:1.25}.gb{position:relative;height:14px}.gb i{position:absolute;top:0;bottom:0;border-radius:3px}.gb em{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--soft);opacity:.5}.gp{text-align:right;font-size:12px;line-height:1.35;white-space:nowrap}.gp b{font-size:13.5px}
 .lrow{padding:8px 0;gap:10px}.lrow.on{font-weight:700}.lrow .r{width:86px;flex:none}
 main{flex:1;overflow-y:auto;padding:12px 16px 24px}
 .wrap{max-width:640px;margin:0 auto}
@@ -296,7 +297,12 @@ function ringList(k,L,tot,si,op){var w=k==='reg'?'Länder':'Branchen',em=functio
     return '<button class="row lrow'+(i===si?' on':'')+'" data-a="ringSel" data-r="'+k+'" data-i="'+i+'" aria-pressed="'+(i===si)+'"><span class="rsw" style="background:'+x.col+'"></span><span class="l">'+em(x.f)+x.n+'</span><b class="num">'+pct(x.v/tot*100)+'</b><span class="r num soft">'+eur0(x.v)+'</span></button>'
     +(x.sub?'<button class="add" data-a="landMore" aria-expanded="'+!!ui.lands+'">'+(ui.lands?'Weitere Länder ausblenden':'Alle '+x.sub.length+' weiteren Länder anzeigen')+'</button>'+(ui.lands?x.sub.map(function(q){return '<div class="row lrow" style="padding-left:22px;font-size:14px"><span class="l">'+em(q.f)+q.n+'</span><span class="num">'+pct(q.v/tot*100,2)+'</span><span class="r num soft">'+eur0(q.v)+'</span></div>'}).join(''):''):'')}).join('')+'</div>';
   return h+'<p class="hint">'+(k==='reg'?'Aktien nach Firmensitz, ETFs nach ihren Länderanteilen. Quelle: '+esc(CT.source||'')+', zuletzt geprüft am '+esc(CT.checked||''):'Börsenübliche Einteilung in 11 Branchen (GICS). ETF-Anteile: '+esc(CT.sectorSource||'')+', zuletzt geprüft am '+esc(CT.sectorChecked||''))+'.</p>'}
-function vAnalyse(){return ringCard('pos')+ringCard('reg')+ringCard('bra')||'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
+/* ---------- Gewinner und Verlierer (nur Einzelaktien) ---------- */
+function winCard(){var L=[];['quality','sell'].forEach(function(k){S[k].forEach(function(p){if(hasVal(p)&&p.cost>0)L.push({p:p,k:k,g:(val(p)-p.cost)/p.cost*100,e:val(p)-p.cost})})});if(!L.length)return '';
+  L.sort(function(a,b){return b.g-a.g});var mx=Math.max(0,L[0].g),mn=Math.max(0,-L[L.length-1].g),sp=(mx+mn)||1,z=mn/sp*100;
+  return '<div class="card" id="winCard">'+hd('sort','Gewinner und Verlierer')+L.map(function(x){var up=x.g>=0,w=Math.max(Math.abs(x.g)/sp*100,.8),l=up?Math.min(z,100-w):Math.max(0,z-w);
+    return '<button class="gvr" data-a="posDetail" data-sec="'+x.k+'" data-id="'+x.p.id+'"><span class="gn">'+esc(x.p.name)+'</span><span class="gb" aria-hidden="true"><em style="left:'+z.toFixed(1)+'%"></em><i style="left:'+l.toFixed(1)+'%;width:'+w.toFixed(1)+'%;background:var(--'+(up?'pos':'neg')+')"></i></span><span class="gp num '+(up?'pos':'neg')+'"><b>'+(up?'+':'−')+pct(Math.abs(x.g))+'</b><br>'+(up?'+':'−')+eur0(Math.abs(x.e))+'</span></button>'}).join('')+'<p class="hint">Kursgewinn deiner Einzelaktien seit dem Kauf, ohne ETFs und Krypto.</p></div>'}
+function vAnalyse(){return ringCard('pos')+ringCard('reg')+ringCard('bra')+winCard()||'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
 
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
@@ -339,6 +345,7 @@ donut:['M10 3.2A9 9 0 1 0 20.8 14a1 1 0 0 0-1-1H16a4.1 4.1 0 1 1-5-5V4a.9.9 0 0 
 coins:['M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3z','M9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4','M3 6c0 1.07 1.14 2.06 3 2.6 1.86.54 4.14.54 6 0 1.86-.54 3-1.53 3-2.6 0-1.07-1.14-2.06-3-2.6-1.86-.54-4.14-.54-6 0C4.14 3.94 3 4.93 3 6z','M3 6v10c0 .89.77 1.73 3 2.5','M3 11c0 .89.77 1.73 3 2.5'],
 flag:['M5 5a5 5 0 0 1 7 0 5 5 0 0 0 7 0v9a5 5 0 0 1-7 0 5 5 0 0 0-7 0V5z','M5 21v-7'],
 list:['M13 5h8','M13 9h5','M13 15h8','M13 19h5','M3 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5','M3 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4'],
+sort:['M4 6h9','M4 12h7','M4 18h7','M15 15l3 3 3-3','M18 6v12'],
 grid:['M4 4h6v6H4z','M14 4h6v6h-6z','M4 14h6v6H4z','M14 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'],
 world:['M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0','M3.6 9h16.8','M3.6 15h16.8','M11.5 3a17 17 0 0 0 0 18','M12.5 3a17 17 0 0 1 0 18'],
 factory:['M3 21h18','M5 21V11l5 3v-3l5 3h4v7','M16 14V8h3v6','M17.5 5c0-1.5 2-1 2-2.5','M9 17.5h1','M14 17.5h1'],
