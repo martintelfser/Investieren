@@ -245,9 +245,9 @@ function vHome(){
 }
 
 function vSales(){
-  var h='<button class="btn pri block" data-a="saleNew">+ Neuer Verkauf</button><p class="hint" style="margin:8px 0 12px">Jeden Verkauf hier eintragen: Datum, Wertpapier, Gewinn (positiv) oder Verlust (mit Minus). G&V füllt sich dann von selbst.</p>';
-  h+='<input type="search" id="q" placeholder="Suchen (Wertpapier, Anmerkung)" value="'+esc(ui.q)+'" style="margin-bottom:12px">';
+  var h='<input type="search" id="q" placeholder="Suchen (Wertpapier, Anmerkung)" value="'+esc(ui.q)+'" style="margin-bottom:12px">';
   h+='<div id="saleList">'+saleList()+'</div>';
+  h+='<button class="btn pri block" data-a="saleNew" style="margin-top:14px">+ Neuer Verkauf</button>';
   return h;
 }
 function saleList(){
