@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Investieren</title>
 <link rel="manifest" href="manifest.webmanifest?v=2">
-<meta name="theme-color" content="#14365D">
+<meta name="theme-color" content="#7F77DD">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Investieren">
 <link rel="icon" href="icon2-192.png"><link rel="apple-touch-icon" href="icon2-180.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#F3F5F8,#0D1117);--card:light-dark(#FFFFFF,#161C25);--ink:light-dark(#121A26,#E8EDF4);--soft:light-dark(#5B6778,#98A4B5);--line:light-dark(#E1E6ED,#252E3B);--navy:light-dark(#14365D,#0E2744);--acc:light-dark(#2F6FDE,#7FA9FF);--pos:light-dark(#0B8F63,#34D399);--neg:light-dark(#C0392B,#FF7A6B);--etf:#7F77DD;--akt:#378ADD;--kry:#D4537E;--der:#9B59B6;--chip:light-dark(#E8EEF7,#1F2938)}
+:root{color-scheme:light dark;--bg:light-dark(#F3F5F8,#0D1117);--card:light-dark(#FFFFFF,#161C25);--ink:light-dark(#121A26,#E8EDF4);--soft:light-dark(#5B6778,#98A4B5);--line:light-dark(#E1E6ED,#252E3B);--navy:light-dark(#14365D,#0E2744);--acc:light-dark(#534AB7,#AFA9EC);--brand:light-dark(#7F77DD,#4A40A8);--pos:light-dark(#0B8F63,#34D399);--neg:light-dark(#C0392B,#FF7A6B);--etf:#7F77DD;--akt:#378ADD;--kry:#D4537E;--der:#9B59B6;--chip:light-dark(#E8EEF7,#1F2938)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -19,15 +19,15 @@ button{cursor:pointer;border:0;background:none;padding:0}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}.pos{color:var(--pos)}.neg{color:var(--neg)}.soft{color:var(--soft)}
 #app{display:flex;flex-direction:column;height:100%}
-header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px}
+header{background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px}
 header h1{margin:0;font-size:20px;font-weight:700}
 header small{opacity:.8;font-size:13px}
 main{flex:1;overflow-y:auto;padding:12px 16px 24px}
 .wrap{max-width:640px;margin:0 auto}
-nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--soft);min-height:48px;justify-content:center}
+nav{display:grid;grid-template-columns:repeat(5,1fr);background:var(--brand);border-top:0;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:rgba(255,255,255,.72);min-height:48px;justify-content:center}
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav button.on{color:var(--acc);font-weight:700}
+nav button.on{color:#fff;font-weight:700}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .card h2{font-size:17px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lbl{font-size:13px;color:var(--soft)}
@@ -76,7 +76,7 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:10
 .btns{display:flex;gap:8px;margin-top:16px}.btns .btn{flex:1}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg);padding:10px 14px;border-radius:12px;font-size:14px;z-index:60;max-width:92vw}
 #toast[hidden]{display:none}
-#login{position:fixed;inset:0;z-index:80;background:var(--navy);color:#fff;display:grid;place-items:center;padding:24px;text-align:center}
+#login{position:fixed;inset:0;z-index:80;background:var(--brand);color:#fff;display:grid;place-items:center;padding:24px;text-align:center}
 #login h2{font-size:36px;margin:0 0 8px}
 #login .go{display:block;width:100%;max-width:300px;margin:22px auto 0;min-height:52px;border-radius:14px;background:#fff;color:#14365D;font-weight:700;font-size:17px}
 #login .skip{display:block;margin:14px auto 0;min-height:44px;color:#fff;text-decoration:underline;font-size:15px}
@@ -264,7 +264,7 @@ function vHome(){
   h+=gainBars(t);
   h+='<div class="kpis"><div class="kpi"><span class="lbl">Realisierte Gewinne</span><b class="num '+(all.g+all.l>=0?'pos':'neg')+'">'+sgn(all.g+all.l)+'</b></div><div class="kpi"><span class="lbl">G&V '+yr+'</span><b class="num '+(y.g+y.l>=0?'pos':'neg')+'">'+sgn(y.g+y.l)+'</b></div></div><div style="height:12px"></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount}),next=ms.find(function(m){return m.amount>t.value});
-  if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card" data-a="gotoMs" role="link" tabindex="0" style="cursor:pointer"><h2>Nächster Meilenstein <span class="soft" aria-hidden="true">›</span></h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--acc)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel</div>'+(prev?'<div class="hint num" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):(prev.date?' im '+esc(prev.date):''))+'</div>':'')+'</div>'}
+  if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card" data-a="gotoMs" role="link" tabindex="0" style="cursor:pointer"><h2>Nächster Meilenstein <span class="soft" aria-hidden="true">›</span></h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--etf)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel</div>'+(prev?'<div class="hint num" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):(prev.date?' im '+esc(prev.date):''))+'</div>':'')+'</div>'}
   if(PR.asOf)h+='<p class="hint" style="text-align:center;margin:4px 0 8px">Kurse aus Scalable Capital vom '+esc(PR.asOf)+'</p>';
   if(!S.sales.length&&!S.etfs.length)h+='<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen und unter Verkäufe deine Verkäufe ein.</p></div>';
   return h;
