@@ -57,7 +57,7 @@ nav button.on{color:#fff;font-weight:700}
 .sech{display:flex;align-items:center;gap:8px;width:100%;font-size:17px;font-weight:700;min-height:40px;text-align:left}.sech svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;flex:none}.sech .l{flex:1}
 .alc{margin-top:12px}.alt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:5px}
 .trk{position:relative;height:10px;border-radius:5px;background:var(--chip)}.trk div{position:absolute;left:0;top:0;bottom:0;border-radius:5px}.trk i{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
-.dhero{background:#3C3489;color:#fff;border-color:transparent}.dhero .dl{font-size:12.5px;color:#CECBF6}.dbig{font-size:34px;font-weight:700;line-height:1.2}
+.dhero{background:#5B52C4;color:#fff;border-color:transparent}.dhero .dl{font-size:12.5px;color:#E6E3FB}.dbig{font-size:34px;font-weight:700;line-height:1.2}
 .dtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.dtiles>div{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.dtiles b{font-size:14.5px;white-space:nowrap}
 .chg{stroke:var(--line)}.cht{font-size:10px;fill:var(--soft)}.chq{font-size:14.5px;font-weight:700;fill:var(--ink)}.chtip rect{fill:var(--card);stroke:var(--line)}.chtip rect+rect{stroke:none}
 .chmsg{height:180px;display:grid;place-items:center;color:var(--soft);font-size:14px;text-align:center;padding:0 20px}
@@ -300,7 +300,7 @@ function posRows(list,secK){
 }
 function secHead(k,title,n,v){var o=!!sec()[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+n+' '+title+'</span><span class="num">'+eur0(v)+'</span></button>'}
 function vDepot(){
-  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#34D399':'#F7C1C1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
+  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#86EFC0':'#FFD1D1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
   h+='</div>';
   [['etfs','ETFs'],['quality','Quality – Compounder'],['sell','Verkaufskandidaten']].forEach(function(x){
     var l=S[x[0]];h+='<div class="card">'+secHead(x[0],x[1],l.length,sum(l,val));
@@ -364,7 +364,7 @@ function render(keep){
   var v=document.querySelector('main'),st=v.scrollTop;
   var tt=TABS.find(function(x){return x[0]===ui.tab});
   $('hTitle').textContent=tt[1];
-  $('hSub').textContent=CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':'Nur auf diesem Gerät gespeichert – hier tippen zum Sichern';$('hSub').style.cursor=CLOUD.state==='an'?'':'pointer';$('hSub').onclick=CLOUD.state==='an'?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
+  $('hSub').textContent=CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':'Nur auf diesem Gerät · tippen zum Sichern';$('hSub').style.cursor=CLOUD.state==='an'?'':'pointer';$('hSub').onclick=CLOUD.state==='an'?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
   $('view').innerHTML={home:vHome,sales:vSales,depot:vDepot,gv:vGv,goals:vGoals}[ui.tab]();
   $('nav').innerHTML=TABS.map(function(x){return '<button data-a="tab" data-t="'+x[0]+'" class="'+(ui.tab===x[0]?'on':'')+'"'+(ui.tab===x[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg>'+x[1]+'</button>'}).join('');
   v.scrollTop=keep?st:0;
