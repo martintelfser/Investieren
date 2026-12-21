@@ -62,6 +62,19 @@ nav button.on{color:var(--acc);font-weight:700}
 .chg{stroke:var(--line)}.cht{font-size:10px;fill:var(--soft)}.chq{font-size:14.5px;font-weight:700;fill:var(--ink)}.chtip rect{fill:var(--card);stroke:var(--line)}.chtip rect+rect{stroke:none}
 .chmsg{height:180px;display:grid;place-items:center;color:var(--soft);font-size:14px;text-align:center;padding:0 20px}
 .rinfo{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--chip)}.rinfo .l{flex:1;min-width:0}.rsw{width:12px;height:12px;border-radius:3px;flex:none}
+.ico{width:1.05em;height:1.05em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.15em;flex:none}
+.ico.gold{color:#BA7517}.ico.soft{color:var(--soft)}
+.itl{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;flex:none}.itl .ico{width:19px;height:19px;vertical-align:0}
+.itl.v{background:light-dark(#EEEDFE,#2A2560);color:light-dark(#534AB7,#CECBF6)}.itl.b{background:light-dark(#E6F1FB,#0C2E52);color:light-dark(#185FA5,#B5D4F4)}.itl.r{background:light-dark(#FBEAF0,#4B1528);color:light-dark(#993556,#F4C0D1)}
+.itl.g{background:light-dark(#E1F5EE,#083B30);color:light-dark(#0F6E56,#9FE1CB)}.itl.red{background:light-dark(#FCEBEB,#4A1616);color:light-dark(#A32D2D,#F7C1C1)}.itl.o{background:light-dark(#F1EFE8,#2C2C2A);color:light-dark(#5F5E5A,#D3D1C7)}
+h2.hd{display:flex;align-items:center;gap:10px;justify-content:flex-start}h2.hd>:nth-child(3){margin-left:auto}h2.hd .itl{width:32px;height:32px}
+.row>.itl{margin-right:10px}.sech .itl{width:30px;height:30px}.sech .itl .ico{width:17px;height:17px}
+.rk{width:22px;height:22px;border-radius:50%;background:var(--chip);font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;margin-right:10px;flex:none}
+.cico{display:inline-flex;align-items:center;gap:7px}
+.mhead{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 6px;font-size:13px;font-weight:700}
+.srch{position:relative;margin-bottom:12px}.srch .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soft);width:18px;height:18px}.srch input{padding-left:38px}
+#hSub .ico{width:14px;height:14px}
+.btn .ico{margin-right:4px}
 .add{font-size:14px;color:var(--acc);font-weight:700;min-height:36px;padding:0 4px}
 input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
 textarea{min-height:120px}
@@ -227,13 +240,13 @@ function irr(){
   var lo=-0.95,hi=3;if(npv(lo)*npv(hi)>0)return null;for(var k=0;k<200;k++){var m=(lo+hi)/2;if(npv(m)>0)lo=m;else hi=m}return (lo+hi)/2;
 }
 function markMilestones(){if(!PR.asOf)return;var v=T().value,ch=false;if(S.msBase==null){S.msBase=v;ch=true}S.milestones.forEach(function(m){if(!m.reached&&m.amount>S.msBase&&v>=m.amount){m.reached=today();ch=true}});if(ch)persist()}
-function izfLine(){var r=irr();if(r==null)return '';var v=r*100;return '<div class="row" style="border:0;padding:6px 0 0"><span class="lbl">Interner Zinsfuß (IZF) p. a.</span><b class="num '+(v>=0?'pos':'neg')+'" style="white-space:nowrap">'+pct(v,2)+'</b></div>'}
+function izfLine(){var r=irr();if(r==null)return '';var v=r*100;return '<div class="row" style="border:0;padding:6px 0 0"><span class="lbl">'+ic('pct')+' Interner Zinsfuß (IZF) p. a.</span><b class="num '+(v>=0?'pos':'neg')+'" style="white-space:nowrap">'+pct(v,2)+'</b></div>'}
 function gainBars(t){
   var rows=[['ETFs',t.etfC,t.etfV],['Aktien',t.aktC,t.aktV],['Krypto',t.kryC,t.kryV]];
   function bar(c,v,sc,hgt){var b=Math.min(c,v),g=Math.max(0,v-c),l=Math.max(0,c-v);
     return '<div style="display:flex;height:'+hgt+'px;border-radius:8px;overflow:hidden;background:var(--chip)"><i style="width:'+(b/sc*100).toFixed(2)+'%;background:var(--etf)"></i><i style="width:'+(g/sc*100).toFixed(2)+'%;background:var(--pos)"></i><i style="width:'+(l/sc*100).toFixed(2)+'%;box-shadow:inset 0 0 0 1.5px var(--neg);border-radius:0 8px 8px 0"></i></div>'}
   function lab(n,c,v,big){var d=v-c;return '<div class="row" style="border:0;padding:'+(big?'0':'10px 0 0')+' 0 4px"><span'+(big?' style="font-weight:700"':'')+'>'+n+'</span><span class="num"><span class="soft">'+eur0(c)+'</span> <b class="'+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'')+eur0(d)+'</b></span></div>'}
-  var gd=t.value-t.cost;var h='<div class="card"><h2>Eingezahlt und Kursgewinn</h2><div style="background:var(--chip);border-radius:12px;padding:10px 12px 6px;margin:0 -4px 6px"><div class="row" style="border:0;padding:0 0 4px"><span style="font-weight:700">Gesamt</span><b class="num">'+eur0(t.value)+'</b></div>'+bar(t.cost,t.value,Math.max(t.cost,t.value),26);
+  var gd=t.value-t.cost;var h='<div class="card">'+hd('coins','Eingezahlt und Kursgewinn')+'<div style="background:var(--chip);border-radius:12px;padding:10px 12px 6px;margin:0 -4px 6px"><div class="row" style="border:0;padding:0 0 4px"><span style="font-weight:700">Gesamt</span><b class="num">'+eur0(t.value)+'</b></div>'+bar(t.cost,t.value,Math.max(t.cost,t.value),26);
   h+='<div class="row" style="border:0;padding:4px 0 6px;justify-content:flex-end"><span class="num" style="white-space:nowrap"><span class="soft">'+eur0(t.cost)+'</span> <b class="'+(gd>=0?'pos':'neg')+'">'+(gd>=0?'+':'')+eur0(gd)+'</b></span></div></div>';
   var sc=Math.max.apply(null,rows.map(function(r){return Math.max(r[1],r[2])}).concat([1]));
   rows.forEach(function(r){h+=lab(r[0],r[1],r[2])+bar(r[1],r[2],sc,14)});
@@ -251,13 +264,13 @@ function ringCard(){var L=ringItems(),tot=sum(L,function(x){return x.v})||1;if(!
   L.forEach(function(x,i){var da=x.v/tot*2*Math.PI,sel=i===si;h+='<path data-a="ringSel" data-i="'+i+'" tabindex="0" role="button" aria-label="'+esc(x.n)+' '+pct(x.v/tot*100)+'" d="'+arc(sel?102:96,sel?58:62,a,a+da)+'" fill="'+x.col+'" stroke="var(--card)" stroke-width="1.5" style="cursor:pointer;outline:none"/>';a+=da});
   var x=si>=0?L[si]:null,nm=x?(function(n){n=n.replace(/^iShares (Core )?/,'');return n.length>16?n.slice(0,15)+'…':n})(x.n):'Marktwert';
   h+=(x?'<text x="'+cx+'" y="'+(cy-6)+'" text-anchor="middle" style="font-size:13px;fill:var(--soft)">'+esc(nm)+'</text><text x="'+cx+'" y="'+(cy+20)+'" text-anchor="middle" style="font-size:23px;font-weight:700;fill:var(--ink)">'+pct(x.v/tot*100)+'</text>':'<text x="'+cx+'" y="'+cy+'" text-anchor="middle" dominant-baseline="central" style="font-size:23px;font-weight:700;fill:var(--ink)">'+eur0(tot)+'</text>');
-  return '<div class="card" id="ringCard"><h2>Aufteilung nach Positionen</h2><svg viewBox="0 0 300 224" width="100%" style="max-width:340px;display:block;margin:0 auto" role="img" aria-label="Ringdiagramm aller Positionen, antippen für Details">'+h+'</svg>'
+  return '<div class="card" id="ringCard">'+hd('donut','Aufteilung nach Positionen')+'<svg viewBox="0 0 300 224" width="100%" style="max-width:340px;display:block;margin:0 auto" role="img" aria-label="Ringdiagramm aller Positionen, antippen für Details">'+h+'</svg>'
    +(x?'<div class="rinfo" aria-live="polite" aria-atomic="true"><span class="rsw" style="background:'+x.col+'"></span><span class="l"><b>'+esc(x.n)+'</b><div class="soft" style="font-size:12.5px">'+x.c+'</div></span><b class="num">'+pct(x.v/tot*100)+'</b><span class="num soft" style="width:78px;text-align:right">'+eur0(x.v)+'</span></div>':'<div aria-live="polite" aria-atomic="true"></div>')+'</div>'}
 
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
   var up=diff>=0,col=up?'pos':'neg',g='display:grid;grid-template-columns:22px 1fr auto;align-items:baseline;row-gap:6px';
-  var h='<div class="card"><h2>Mein Depot</h2>';
+  var h='<div class="card">'+hd('wallet','Mein Depot')+'';
   h+='<div class="num" style="'+g+'"><span></span><span class="soft" style="font-size:15px">Eingezahltes Geld</span><span style="font-size:20px;text-align:right">'+eur(t.cost)+'</span>';
   h+='<span class="'+col+'" style="font-size:20px;font-weight:700">'+(up?'+':'−')+'</span><span class="soft" style="font-size:15px">'+(up?'Kursgewinn':'Kursverlust')+' <span class="'+col+'">('+pct(t.cost?Math.abs(diff)/t.cost*100:0)+')</span></span><span class="'+col+'" style="font-size:20px;text-align:right">'+eur(Math.abs(diff))+'</span></div>';
   h+='<div style="border-top:2px solid var(--ink);margin:8px 0 6px"></div>';
@@ -266,15 +279,15 @@ function vHome(){
   h+='</div>'+ringCard();
   h+=gainBars(t);
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount}),next=ms.find(function(m){return m.amount>t.value});
-  if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card" data-a="gotoMs" role="link" tabindex="0" style="cursor:pointer"><h2>Nächster Meilenstein <span class="soft" aria-hidden="true">›</span></h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--etf)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel</div>'+(prev?'<div class="hint num" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):(prev.date?' im '+esc(prev.date):''))+'</div>':'')+'</div>'}
-  h+='<div class="kpis"><div class="kpi"><span class="lbl">Realisierte Gewinne</span><b class="num '+(all.g+all.l>=0?'pos':'neg')+'">'+sgn(all.g+all.l)+'</b></div><div class="kpi"><span class="lbl">G&V '+yr+'</span><b class="num '+(y.g+y.l>=0?'pos':'neg')+'">'+sgn(y.g+y.l)+'</b></div></div><div style="height:12px"></div>';
+  if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card" data-a="gotoMs" role="link" tabindex="0" style="cursor:pointer"><h2 class="hd">'+itl('flag')+'<span>Nächster Meilenstein</span> <span class="soft" aria-hidden="true">›</span></h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--etf)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel</div>'+(prev?'<div class="hint num" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+ic('trophy','gold')+' Zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):(prev.date?' im '+esc(prev.date):''))+'</div>':'')+'</div>'}
+  h+='<div class="kpis"><div class="kpi"><span class="lbl">'+ic('cash')+' Realisierte Gewinne</span><b class="num '+(all.g+all.l>=0?'pos':'neg')+'">'+ic(all.g+all.l>=0?'up':'down')+' '+sgn(all.g+all.l)+'</b></div><div class="kpi"><span class="lbl">'+ic('cal')+' G&V '+yr+'</span><b class="num '+(y.g+y.l>=0?'pos':'neg')+'">'+ic(y.g+y.l>=0?'up':'down')+' '+sgn(y.g+y.l)+'</b></div></div><div style="height:12px"></div>';
   if(PR.asOf)h+='<p class="hint" style="text-align:center;margin:4px 0 8px">Kurse aus Scalable Capital vom '+esc(PR.asOf)+'</p>';
   if(!S.sales.length&&!S.etfs.length)h+='<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen und unter Verkäufe deine Verkäufe ein.</p></div>';
   return h;
 }
 
 function vSales(){
-  var h='<input type="search" id="q" placeholder="Suchen (Wertpapier, Anmerkung)" value="'+esc(ui.q)+'" style="margin-bottom:12px">';
+  var h='<div class="srch">'+ic('search')+'<input type="search" id="q" placeholder="Suchen (Wertpapier, Anmerkung)" value="'+esc(ui.q)+'"></div>';
   h+='<div id="saleList">'+saleList()+'</div>';
   h+='<div style="position:sticky;bottom:-24px;margin:0 -16px -24px;padding:16px 16px 14px;background:linear-gradient(to bottom,transparent,var(--bg) 40%)"><button class="btn pri block" data-a="saleNew">+ Neuer Verkauf</button></div>';
   return h;
@@ -283,10 +296,42 @@ function saleList(){
   var q=ui.q.trim().toLowerCase(),s=S.sales.filter(function(x){return !q||(x.name+' '+x.note).toLowerCase().indexOf(q)>-1}).sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0});
   if(!s.length)return '<div class="card soft">'+(q?'Nichts gefunden.':'Noch keine Verkäufe.')+'</div>';
   var h='',m='';
-  s.forEach(function(x){var mm=x.date.slice(0,7);if(mm!==m){if(m)h+='</div>';m=mm;h+='<div class="lbl" style="margin:10px 4px 6px">'+MON[+mm.slice(5)-1]+' '+mm.slice(0,4)+'</div><div class="card" style="padding:4px 14px">'}
-    h+='<button class="row" data-a="saleEdit" data-id="'+x.id+'"><span class="l"><div class="t">'+esc(x.name)+'<span class="badge">'+esc(x.cat)+'</span></div><div class="s">'+dDE(x.date)+(x.note?' · '+esc(x.note):'')+'</div></span><span class="r num '+(x.amt==null?'soft':x.amt>=0?'pos':'neg')+'">'+(x.amt==null?'ohne Betrag':sgn(x.amt))+'</span></button>'});
+  s.forEach(function(x){var mm=x.date.slice(0,7);if(mm!==m){if(m)h+='</div>';m=mm;var ms_=sum(s.filter(function(z){return z.date.slice(0,7)===mm&&z.amt!=null}),function(z){return z.amt});h+='<div class="mhead"><span class="lbl">'+MON[+mm.slice(5)-1]+' '+mm.slice(0,4)+'</span><span class="num '+(ms_>=0?'pos':'neg')+'">'+ic(ms_>=0?'up':'down')+' '+sgn(ms_)+'</span></div><div class="card" style="padding:4px 14px">'}
+    var ci=CATIC[x.cat]||['tag','v'];h+='<button class="row" data-a="saleEdit" data-id="'+x.id+'">'+itl(ci[0],ci[1])+'<span class="l"><div class="t">'+esc(x.name)+'</div><div class="s">'+dDE(x.date)+' · '+esc(x.cat)+(x.note?' · '+esc(x.note):'')+'</div></span><span class="r num '+(x.amt==null?'soft':x.amt>=0?'pos':'neg')+'">'+(x.amt==null?'ohne Betrag':ic(x.amt>=0?'ur':'dr')+' '+sgn(x.amt))+'</span></button>'});
   return h+'</div>';
 }
+
+
+/* ---------- Symbole ---------- */
+var ICO={wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
+donut:['M10 3.2A9 9 0 1 0 20.8 14a1 1 0 0 0-1-1H16a4.1 4.1 0 1 1-5-5V4a.9.9 0 0 0-1-.8','M15 3.5A9 9 0 0 1 20.5 9H16a9 9 0 0 0-1-1V3.5'],
+coins:['M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3z','M9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4','M3 6c0 1.07 1.14 2.06 3 2.6 1.86.54 4.14.54 6 0 1.86-.54 3-1.53 3-2.6 0-1.07-1.14-2.06-3-2.6-1.86-.54-4.14-.54-6 0C4.14 3.94 3 4.93 3 6z','M3 6v10c0 .89.77 1.73 3 2.5','M3 11c0 .89.77 1.73 3 2.5'],
+flag:['M5 5a5 5 0 0 1 7 0 5 5 0 0 0 7 0v9a5 5 0 0 1-7 0 5 5 0 0 0-7 0V5z','M5 21v-7'],
+trophy:['M8 21h8','M12 17v4','M7 4h10','M17 4v8a5 5 0 0 1-10 0V4','M7 6H5a2 2 0 0 0 0 4h2','M17 6h2a2 2 0 0 1 0 4h-2'],
+cash:['M9 9h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2','M12 14a2 2 0 1 0 4 0a2 2 0 1 0-4 0','M17 9V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2'],
+cal:['M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z','M16 3v4','M8 3v4','M4 11h16'],
+up:['M3 17l6-6 4 4 8-8','M14 7h7v7'],down:['M3 7l6 6 4-4 8 8','M21 10v7h-7'],
+ur:['M17 7L7 17','M8 7h9v9'],dr:['M7 7l10 10','M17 8v9H8'],
+bank:['M3 21h18','M3 10h18','M5 6l7-3 7 3','M4 10v11','M20 10v11','M8 14v3','M12 14v3','M16 14v3'],
+stack:['M12 4L4 8l8 4 8-4-8-4','M4 12l8 4 8-4','M4 16l8 4 8-4'],
+btc:['M6 6h8a3 3 0 0 1 0 6 3 3 0 0 1 0 6H6','M8 6v12','M8 12h6','M9 3v3','M13 3v3','M9 18v3','M13 18v3'],
+bolt:['M13 3v7h6l-8 11v-7H5l8-11'],search:['M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0','M21 21l-6-6'],
+diamond:['M6 5h12l3 5-8.5 9.5a.7.7 0 0 1-1 0L3 10l3-5','M10 12L8 9.6l.6-1'],
+tag:['M6.5 7.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0','M3 6v5.17a2 2 0 0 0 .59 1.42l7.71 7.71a2.41 2.41 0 0 0 3.41 0l5.59-5.59a2.41 2.41 0 0 0 0-3.41l-7.71-7.71A2 2 0 0 0 11.17 3H6a3 3 0 0 0-3 3z'],
+pencil:['M4 20h4L18.5 9.5a2.83 2.83 0 0 0-4-4L4 16v4','M13.5 6.5l4 4'],
+target:['M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0','M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0','M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0'],
+cross:['M4 8V6a2 2 0 0 1 2-2h2','M4 16v2a2 2 0 0 0 2 2h2','M16 4h2a2 2 0 0 1 2 2v2','M16 20h2a2 2 0 0 0 2-2v-2','M9 12h6','M12 9v6'],
+receipt:['M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-3-2-2 2-2-2-2 2-2-2-3 2','M9 7h6','M9 11h6','M13 15h2'],
+upload:['M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2','M7 9l5-5 5 5','M12 4v12'],
+cloudok:['M11 18H6.66C4.08 18 2 16 2 13.5S4.08 9 6.66 9c.4-1.76 1.8-3.2 3.67-3.77 1.88-.57 3.96-.2 5.44 1 1.5 1.2 2.17 3 1.77 4.77h1c1.38 0 2.58.82 3.13 2','M15 19l2 2 4-4'],
+cloud:['M7 18a4.6 4.4 0 0 1 0-9 5 4.5 0 0 1 11 2h1a3.5 3.5 0 0 1 0 7H7'],
+pct:['M16 17a1 1 0 1 0 2 0a1 1 0 1 0-2 0','M6 7a1 1 0 1 0 2 0a1 1 0 1 0-2 0','M6 18L18 6'],
+check:['M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0','M9 12l2 2 4-4'],
+chart:['M3 3v18h18','M7 14l4-4 4 4 5-5']};
+function ic(n,cls,st){return '<svg class="ico'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true"'+(st?' style="'+st+'"':'')+'>'+(ICO[n]||[]).map(function(d){return '<path d="'+d+'"/>'}).join('')+'</svg>'}
+function itl(n,tone){return '<span class="itl '+(tone||'v')+'">'+ic(n)+'</span>'}
+function hd(n,txt,tone){return '<h2 class="hd">'+itl(n,tone)+'<span>'+txt+'</span></h2>'}
+var CATIC={Aktien:['bank','b'],ETFs:['stack','v'],Krypto:['btc','r'],Derivate:['bolt','o']};
 
 function sec(){if(!ui.sec){try{ui.sec=JSON.parse(localStorage.getItem('investieren.sec'))}catch(e){}if(!ui.sec)ui.sec={etfs:1,quality:1,sell:0,crypto:0}}return ui.sec}
 function arrowGain(d,c){if(d==null)return '<span class="dg soft">–</span>';var up=d>=0;return '<span class="dg '+(up?'pos':'neg')+'"><b><svg class="ar" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(up?'M3 17l6-6 4 4 8-8M14 7h7v7':'M3 7l6 6 4-4 8 8M14 17h7v-7')+'"/></svg>'+pct(Math.abs(c?d/c*100:0),0)+'</b><br>'+(up?'+':'−')+eur0(Math.abs(d))+'</span>'}
@@ -301,9 +346,9 @@ function posRows(list,secK){
     h+=prow('posDetail','data-sec="'+secK+'" data-id="'+p.id+'"',p.name,sub,d,p.cost,val(p),RCOL[secK])});
   return h?colHead()+h:'<div class="hint">Noch keine Position.</div>';
 }
-function secHead(k,title,n,v){var o=!!sec()[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+n+' '+title+'</span><span class="num">'+eur0(v)+'</span></button>'}
+function secHead(k,title,n,v){var o=!!sec()[k],SI={etfs:['stack','v'],quality:['diamond','b'],sell:['tag','b'],crypto:['btc','r']}[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'">'+itl(SI[0],SI[1])+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+n+' '+title+'</span><span class="num">'+eur0(v)+'</span></button>'}
 function vDepot(){
-  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#3FD99A':'#FFD1D1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
+  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#3FD99A':'#FFD1D1'};var h='<div class="card dhero"><div class="dl">'+ic('wallet')+' Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">'+ic(gn>=0?'up':'down')+' Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">'+ic('pct')+' Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
   h+='</div>';
   [['etfs','ETFs'],['quality','Quality – Compounder'],['sell','Verkaufskandidaten']].forEach(function(x){
     var l=S[x[0]];h+='<div class="card">'+secHead(x[0],x[1],l.length,sum(l,val));
@@ -328,37 +373,37 @@ function vDepot(){
 function vGv(){
   var ys=years().slice().reverse(),y=ui.year,r=gv(y);
   var h='<div class="chips"><button class="chip'+(!y?' on':'')+'" data-a="year" data-y="">Alle Jahre</button>'+ys.map(function(x){return '<button class="chip'+(y===x?' on':'')+'" data-a="year" data-y="'+x+'">'+x+'</button>'}).join('')+'</div>';
-  h+='<div class="card"><div class="lbl">G&V '+(y||'insgesamt')+'</div><div class="big num '+(r.g+r.l>=0?'pos':'neg')+'">'+sgn(r.g+r.l)+'</div><div class="kpis"><div class="kpi"><span class="lbl">Gewinne</span><b class="num pos">'+eur(r.g)+'</b></div><div class="kpi"><span class="lbl">Verluste</span><b class="num neg">'+eur(r.l)+'</b></div></div></div>';
-  if(!y)h+='<div class="card"><h2>Pro Jahr</h2>'+yearBars()+'</div>';
+  h+='<div class="card"><div class="lbl">G&V '+(y||'insgesamt')+'</div><div class="big num '+(r.g+r.l>=0?'pos':'neg')+'">'+sgn(r.g+r.l)+'</div><div class="kpis"><div class="kpi"><span class="lbl">'+ic('up','pos')+' Gewinne</span><b class="num pos">'+eur(r.g)+'</b></div><div class="kpi"><span class="lbl">'+ic('down','neg')+' Verluste</span><b class="num neg">'+eur(r.l)+'</b></div></div></div>';
+  if(!y)h+='<div class="card">'+hd('cal','Pro Jahr')+''+yearBars()+'</div>';
   var bc={};CATS.forEach(function(c){bc[c]=0});r.list.forEach(function(x){bc[x.cat]=(bc[x.cat]||0)+x.amt});var mx=Math.max.apply(null,CATS.map(function(c){return Math.abs(bc[c])}).concat([1]));
-  h+='<div class="card"><h2>Nach Kategorie</h2>';CATS.forEach(function(c){h+='<div class="row" style="border:0;padding:4px 0 0"><span>'+c+'</span><b class="num '+(bc[c]>=0?'pos':'neg')+'">'+sgn(bc[c])+'</b></div><div class="bar"><i style="width:'+(Math.abs(bc[c])/mx*100).toFixed(1)+'%;background:'+CATCOL[c]+'"></i></div>'});h+='</div>';
+  h+='<div class="card">'+hd('chart','Nach Kategorie')+'';CATS.forEach(function(c){h+='<div class="row" style="border:0;padding:4px 0 0"><span class="cico">'+ic(CATIC[c][0],'',('color:'+CATCOL[c]))+c+'</span><b class="num '+(bc[c]>=0?'pos':'neg')+'">'+sgn(bc[c])+'</b></div><div class="bar"><i style="width:'+(Math.abs(bc[c])/mx*100).toFixed(1)+'%;background:'+CATCOL[c]+'"></i></div>'});h+='</div>';
   function lst(a,k,title,cls){a=a.slice().sort(function(p,q){return cls==='pos'?q.amt-p.amt:p.amt-q.amt});var all=ui[k],s=all?a:a.slice(0,5);
-    var o='<div class="card"><h2>'+title+' <span class="lbl">'+a.length+'</span></h2>';s.forEach(function(x){o+='<div class="row"><span class="l"><div class="t" style="font-weight:500">'+esc(x.name)+'</div><div class="s">'+dDE(x.date)+'</div></span><span class="r num '+cls+'">'+eur(x.amt)+'</span></div>'});
+    var o='<div class="card"><h2 class="hd">'+itl(cls==='pos'?'up':'down',cls==='pos'?'g':'red')+'<span>'+title+'</span> <span class="lbl">'+a.length+'</span></h2>';s.forEach(function(x,ri){o+='<div class="row"><span class="rk">'+(ri+1)+'</span><span class="l"><div class="t" style="font-weight:500">'+esc(x.name)+'</div><div class="s">'+dDE(x.date)+'</div></span><span class="r num '+cls+'">'+eur(x.amt)+'</span></div>'});
     if(a.length>5)o+='<button class="add" data-a="more" data-k="'+k+'">'+(all?'Weniger anzeigen':'Alle '+a.length+' anzeigen')+'</button>';return o+'</div>'}
   return h+lst(r.gains,'showAllG','Gewinne','pos')+lst(r.losses,'showAllL','Verluste','neg');
 }
 
 function vGoals(){
-  var t=T(),tot=t.value,h='<div class="card"><h2>Zielgewichtung</h2>';
+  var t=T(),tot=t.value,h='<div class="card">'+hd('target','Zielgewichtung')+'';
   [['etf','ETFs',t.etfV,'var(--etf)'],['aktien','Aktien',t.aktV,'var(--akt)'],['krypto','Krypto',t.kryV,'var(--kry)']].forEach(function(r){var ist=tot?r[2]/tot*100:0,z=S.alloc[r[0]]||0;
     h+='<div class="row" style="border:0;padding:6px 0 0"><span>'+r[1]+'</span><span class="num">'+pct(ist)+' → <button class="add" data-a="allocEdit" data-k="'+r[0]+'" style="min-height:28px">'+pct(z,0)+'</button></span></div><div class="bar"><i style="width:'+ist.toFixed(1)+'%;background:'+r[3]+'"></i><em style="left:'+z+'%"></em></div>'});
   h+='</div>';
-  h+='<div class="card"><h2>Einzelaktien <span class="lbl">Ist → Ziel · fehlt</span></h2>';
+  h+='<div class="card"><h2 class="hd">'+itl('diamond','b')+'<span>Einzelaktien</span> <span class="lbl">Ist → Ziel · fehlt</span></h2>';
   var q=S.quality.slice().sort(function(a,b){return val(b)-val(a)}),zs=0,is=0;
   q.forEach(function(p){var ist=tot?val(p)/tot*100:0,z=p.target||0,miss=Math.max(0,z/100*tot-val(p));zs+=z;is+=ist;
-    h+='<button class="row" data-a="posEdit" data-sec="quality" data-id="'+p.id+'"><span class="l"><div class="t">'+esc(p.name)+'</div><div class="bar"><i style="width:'+Math.min(100,z?ist/z*100:0).toFixed(1)+'%;background:'+(ist>=z?'var(--pos)':'var(--etf)')+'"></i></div></span><span class="r num"><div>'+pct(ist,2)+' → '+pct(z,0)+'</div><div class="'+(miss>0?'':'soft')+'" style="font-size:13px">'+(miss>0?'fehlt '+eur0(miss):'erreicht')+'</div></span></button>'});
+    h+='<button class="row" data-a="posEdit" data-sec="quality" data-id="'+p.id+'">'+(ist>=z&&z>0?itl('check','g'):itl('target','b'))+'<span class="l"><div class="t">'+esc(p.name)+'</div><div class="bar"><i style="width:'+Math.min(100,z?ist/z*100:0).toFixed(1)+'%;background:'+(ist>=z?'var(--pos)':'var(--etf)')+'"></i></div></span><span class="r num"><div>'+pct(ist,2)+' → '+pct(z,0)+'</div><div class="'+(miss>0?'':'soft')+'" style="font-size:13px">'+(miss>0?'fehlt '+eur0(miss):'erreicht')+'</div></span></button>'});
   h+='<div class="row"><b>Summe</b><b class="num">'+pct(is,2)+' → '+pct(zs,0)+'</b></div></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount});
-  h+='<div class="card" id="msCard"><h2>Meilensteine <button class="add" data-a="paEdit">Annahme '+pct(S.pa,1)+' p. a.</button></h2>';
-  ms.forEach(function(m){var ok=tot>=m.amount;h+='<button class="row" data-a="msEdit" data-id="'+m.id+'"><span class="l"><span class="'+(ok?'pos':'soft')+'">'+(ok?'✓':'○')+'</span> <b class="num">'+eur0(m.amount)+'</b></span><span class="r '+(ok?'soft':'')+'">'+(ok&&m.reached?'erreicht '+dDE(m.reached):esc(m.date))+'</span></button>'});
+  h+='<div class="card" id="msCard"><h2 class="hd">'+itl('flag')+'<span>Meilensteine</span> <button class="add" data-a="paEdit">Annahme '+pct(S.pa,1)+' p. a.</button></h2>';
+  ms.forEach(function(m){var ok=tot>=m.amount;h+='<button class="row" data-a="msEdit" data-id="'+m.id+'"><span class="l">'+(ok?ic('trophy','gold'):ic('flag','soft'))+' <b class="num">'+eur0(m.amount)+'</b></span><span class="r '+(ok?'soft':'')+'">'+(ok&&m.reached?'erreicht '+dDE(m.reached):esc(m.date))+'</span></button>'});
   h+='<button class="add" data-a="msNew">+ Meilenstein</button></div>';
-  h+='<div class="card"><h2>Kursziele</h2>';S.targets.forEach(function(x){h+='<button class="row" data-a="tgEdit" data-id="'+x.id+'"><span class="l">'+esc(x.name)+'</span><span class="r num">Ziel bei '+eur(x.target)+'</span></button>'});h+='<button class="add" data-a="tgNew">+ Kursziel</button></div>';
+  h+='<div class="card">'+hd('cross','Kursziele')+'';S.targets.forEach(function(x){h+='<button class="row" data-a="tgEdit" data-id="'+x.id+'"><span class="l">'+esc(x.name)+'</span><span class="r num">Ziel bei '+eur(x.target)+'</span></button>'});h+='<button class="add" data-a="tgNew">+ Kursziel</button></div>';
   var neg=S.quality.concat(S.sell).filter(function(p){return hasVal(p)&&val(p)-p.cost<=-400}).sort(function(a,b){return (val(a)-a.cost)-(val(b)-b.cost)}),nl=sum(neg,function(p){return val(p)-p.cost});
-  h+='<div class="card"><h2>Steueroptimierung</h2><div class="lbl" style="margin-bottom:4px">Aktien mit mindestens 400 € Minus</div>';
+  h+='<div class="card">'+hd('receipt','Steueroptimierung','red')+'<div class="lbl" style="margin-bottom:4px">Aktien mit mindestens 400 € Minus</div>';
   neg.forEach(function(p){h+='<div class="row"><span>'+esc(p.name)+'</span><span class="num neg">'+eur(val(p)-p.cost)+'</span></div>'});
   h+=neg.length?'<div class="row"><b>Verrechenbarer Verlust</b><b class="num neg">'+eur(nl)+'</b></div><p class="hint num">Bei 26 % entspricht das bis zu '+eur(-nl*0.26)+' Steuerersparnis, sofern genug Aktiengewinne da sind.</p>':'<p class="hint">Keine Aktie liegt 400 € oder mehr im Minus.</p>';
   h+='<label class="f" for="taxNote">Notiz</label><textarea id="taxNote">'+esc(S.taxNote)+'</textarea></div>';
-  h+='<div class="card" style="position:relative;overflow:hidden"><h2>Daten-Datei importieren</h2><p class="hint">Für Dateien, die Claude dir schickt (z. B. Kaufdaten). Es wird nur ergänzt, was in der Datei steht.</p><label class="btn block" for="impFile" style="display:flex;align-items:center;justify-content:center">Datei auswählen</label><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none"></div>';
+  h+='<div class="card" style="position:relative;overflow:hidden">'+hd('upload','Daten-Datei importieren')+'<p class="hint">Für Dateien, die Claude dir schickt (z. B. Kaufdaten). Es wird nur ergänzt, was in der Datei steht.</p><label class="btn block" for="impFile" style="display:flex;align-items:center;justify-content:center">Datei auswählen</label><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none"></div>';
   return h;
 }
 
@@ -367,7 +412,7 @@ function render(keep){
   var v=document.querySelector('main'),st=v.scrollTop;
   var tt=TABS.find(function(x){return x[0]===ui.tab});
   $('hTitle').textContent=tt[1];
-  $('hSub').textContent=CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':CLOUD.api?'Verbinde mit '+(CLOUD.email||'Konto')+' …':'Nur auf diesem Gerät · tippen zum Sichern';$('hSub').style.cursor=(CLOUD.state==='an'||CLOUD.api)?'':'pointer';$('hSub').onclick=(CLOUD.state==='an'||CLOUD.api)?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
+  $('hSub').innerHTML=ic(CLOUD.state==='an'?'cloudok':'cloud')+' '+esc(CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':CLOUD.api?'Verbinde mit '+(CLOUD.email||'Konto')+' …':'Nur auf diesem Gerät · tippen zum Sichern');$('hSub').style.cursor=(CLOUD.state==='an'||CLOUD.api)?'':'pointer';$('hSub').onclick=(CLOUD.state==='an'||CLOUD.api)?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
   $('view').innerHTML={home:vHome,sales:vSales,depot:vDepot,gv:vGv,goals:vGoals}[ui.tab]();
   $('nav').innerHTML=TABS.map(function(x){return '<button data-a="tab" data-t="'+x[0]+'" class="'+(ui.tab===x[0]?'on':'')+'"'+(ui.tab===x[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg>'+x[1]+'</button>'}).join('');
   v.scrollTop=keep?st:0;
@@ -434,7 +479,7 @@ function chRender(){var o=CH,d=o.has?o.val-o.cost:null;
   h+='<div class="chips" role="group" aria-label="Zeitraum">'+TFS.map(function(t){return '<button class="chip'+(o.tf===t[0]?' on':'')+'" data-a="chTf" data-tf="'+t[0]+'" aria-pressed="'+(o.tf===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
   h+='<div id="chBox">'+chSvg()+'</div>';
   if(o.kind==='coin'){h+='<div class="lbl" style="margin:14px 0 4px">Käufe</div>';o.buys.slice().sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(b){h+='<button class="row" data-a="cryEdit" data-id="'+b.id+'"><span class="l"><div class="s num" style="color:var(--ink)">'+dDE(b.d)+' · '+numOut(b.q)+' zu '+eur(b.p)+'</div></span><span class="r num">'+eur(b.q*b.p)+'</span></button>'})}
-  h+='<div class="btns"><button class="btn" data-a="chClose">Schließen</button>'+(o.kind==='pos'?'<button class="btn pri" data-a="posEdit" data-sec="'+o.sec+'" data-id="'+o.id+'">Bearbeiten</button>':'<button class="btn pri" data-a="cryNew">+ Kauf</button>')+'</div>';
+  h+='<div class="btns"><button class="btn" data-a="chClose">Schließen</button>'+(o.kind==='pos'?'<button class="btn pri" data-a="posEdit" data-sec="'+o.sec+'" data-id="'+o.id+'">'+ic('pencil')+' Bearbeiten</button>':'<button class="btn pri" data-a="cryNew">+ Kauf</button>')+'</div>';
   sheet(h);chBind()}
 
 function sheet(html){$('sheetP').innerHTML=html;$('sheet').hidden=false;$('sheetP').scrollTop=0}
