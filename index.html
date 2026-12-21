@@ -361,7 +361,7 @@ var tt;function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTi
 var ED=null;
 
 /* ---------- Kurschart mit Käufen ---------- */
-var CH=null,CHC={},TFS=[['w','1 W'],['m','1 M'],['y','1 J'],['x','MAX']];
+var CH=null,CHC={},TFS=[['w','1 W'],['m','1 M'],['y','1 J'],['5','5 J'],['x','MAX']];
 function chSpan(tf){return {w:7,m:31,y:366,x:1e5}[tf]*864e5}
 function posDetail(sec,id){var p=S[sec].find(function(x){return x.id===id});if(!p)return;
   var bs=((S.tx||{})[p.isin]||[]).map(function(b){return {d:b[0],q:b[1],p:b[2]}});
@@ -375,14 +375,14 @@ function chLoad(){var o=CH,key=(o.isin||o.cg)+'|'+(o.kind==='coin'?o.tf:'');
     fetch('charts/'+o.isin+'.json?d='+encodeURIComponent(PR.asOf||'')).then(function(r){return r.ok?r.json():null}).then(function(d){CHC[key]=d||{err:'Für dieses Wertpapier gibt es noch keinen Kursverlauf.'};if(CH===o){o.data=CHC[key];chRender()}}).catch(function(){if(CH===o){o.data={err:'Kursverlauf nicht erreichbar.'};chRender()}})}
   else{if(!o.cg){o.data={err:'Für diesen Coin gibt es keinen Kursverlauf.'};chRender();return}
     var fin=function(v){CHC[key]=v;if(CH===o){o.data=v;chRender()}};
-    var cg=function(){var days={w:7,m:30,y:365,x:365}[o.tf];fetch('https://api.coingecko.com/api/v3/coins/'+o.cg+'/market_chart?vs_currency=eur&days='+days).then(function(r){return r.ok?r.json():null}).then(function(d){fin(d&&d.prices?{pts:d.prices.map(function(p){return [p[0]/6e4,p[1]]}),short:o.tf==='x'}:{err:'Kursverlauf nicht erreichbar.'})}).catch(function(){fin({err:'Kursverlauf nicht erreichbar.'})})};
-    var iv={w:['1h',168],m:['4h',186],y:['1d',366],x:['1w',1000]}[o.tf],B='https://data-api.binance.vision/api/v3/klines?interval='+iv[0]+'&limit='+iv[1]+'&symbol=';
+    var cg=function(){var days={w:7,m:30,y:365,'5':365,x:365}[o.tf];fetch('https://api.coingecko.com/api/v3/coins/'+o.cg+'/market_chart?vs_currency=eur&days='+days).then(function(r){return r.ok?r.json():null}).then(function(d){fin(d&&d.prices?{pts:d.prices.map(function(p){return [p[0]/6e4,p[1]]}),short:o.tf==='x'||o.tf==='5'}:{err:'Kursverlauf nicht erreichbar.'})}).catch(function(){fin({err:'Kursverlauf nicht erreichbar.'})})};
+    var iv={w:['1h',168],m:['4h',186],y:['1d',366],'5':['1w',261],x:['1w',1000]}[o.tf],B='https://data-api.binance.vision/api/v3/klines?interval='+iv[0]+'&limit='+iv[1]+'&symbol=';
     var kl=function(sym){return fetch(B+sym).then(function(r){if(!r.ok)throw 0;return r.json()})};
     Promise.all([kl(tick(o.coin)+'USDT'),kl('EURUSDT')]).then(function(r){var eu={},ks=Object.keys,ek;r[1].forEach(function(k){eu[k[0]]=+k[4]});ek=r[1].map(function(k){return k[0]});
       var near=function(t){if(eu[t])return eu[t];var b=ek[0];for(var i=0;i<ek.length;i++){if(ek[i]<=t)b=ek[i];else break}return eu[b]};
       var pts=r[0].map(function(k){var e=near(k[0]);return e?[(k[0]+(k[6]-k[0])/2)/6e4,+k[4]/e]:null}).filter(Boolean);if(pts.length<2)throw 0;fin({pts:pts})}).catch(cg)}
 }
-function chPts(){var o=CH,d=o.data;if(!d||d.err)return null;if(o.kind==='coin')return d.pts;return d[o.tf]||null}
+function chPts(){var o=CH,d=o.data;if(!d||d.err)return null;if(o.kind==='coin')return d.pts;if(o.tf==='5'){var lim=(Date.now()-5*365.25*864e5)/6e4;return (d.x||[]).filter(function(p){return p[0]>=lim})}return d[o.tf]||null}
 function chSvg(){var o=CH,pts=chPts();if(!o.data)return '<div class="chmsg">Kursverlauf wird geladen …</div>';if(!pts||pts.length<2)return '<div class="chmsg">'+esc((o.data&&o.data.err)||'Kein Kursverlauf vorhanden.')+'</div>';
   var W=340,H=210,L=4,R=W-46,Tp=14,Bm=H-22,t0=pts[0][0]*6e4,t1=pts[pts.length-1][0]*6e4;
   var bs=o.buys.filter(function(b){var t=new Date(b.d).getTime();return b.p>0&&t>=t0-864e5&&t<=t1+864e5});
