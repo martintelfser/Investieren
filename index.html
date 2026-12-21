@@ -300,7 +300,7 @@ function posRows(list,secK){
 }
 function secHead(k,title,n,v){var o=!!sec()[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+n+' '+title+'</span><span class="num">'+eur0(v)+'</span></button>'}
 function vDepot(){
-  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#86EFC0':'#FFD1D1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
+  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#3FD99A':'#FFD1D1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
   h+='</div>';
   [['etfs','ETFs'],['quality','Quality – Compounder'],['sell','Verkaufskandidaten']].forEach(function(x){
     var l=S[x[0]];h+='<div class="card">'+secHead(x[0],x[1],l.length,sum(l,val));
