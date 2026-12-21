@@ -247,7 +247,7 @@ function vHome(){
 function vSales(){
   var h='<input type="search" id="q" placeholder="Suchen (Wertpapier, Anmerkung)" value="'+esc(ui.q)+'" style="margin-bottom:12px">';
   h+='<div id="saleList">'+saleList()+'</div>';
-  h+='<button class="btn pri block" data-a="saleNew" style="margin-top:14px">+ Neuer Verkauf</button>';
+  h+='<div style="position:sticky;bottom:-24px;margin:0 -16px -24px;padding:16px 16px 14px;background:linear-gradient(to bottom,transparent,var(--bg) 40%)"><button class="btn pri block" data-a="saleNew">+ Neuer Verkauf</button></div>';
   return h;
 }
 function saleList(){
