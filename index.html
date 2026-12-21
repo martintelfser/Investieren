@@ -298,7 +298,7 @@ function posRows(list,secK){
     h+=prow('posDetail','data-sec="'+secK+'" data-id="'+p.id+'"',p.name,sub,d,p.cost,val(p),RCOL[secK])});
   return h?colHead()+h:'<div class="hint">Noch keine Position.</div>';
 }
-function secHead(k,title,n,v){var o=!!sec()[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+title+' <span class="soft" style="font-weight:400">· '+n+'</span></span><span class="num">'+eur0(v)+'</span></button>'}
+function secHead(k,title,n,v){var o=!!sec()[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+n+' '+title+'</span><span class="num">'+eur0(v)+'</span></button>'}
 function vDepot(){
   var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#9FE1CB':'#F7C1C1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
   h+='</div>';
