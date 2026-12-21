@@ -301,7 +301,7 @@ function posRows(list,secK){
 function secHead(k,title,n,v){var o=!!sec()[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+title+' <span class="soft" style="font-weight:400">· '+n+'</span></span><span class="num">'+eur0(v)+'</span></button>'}
 function vDepot(){
   var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#9FE1CB':'#F7C1C1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
-  h+='<p class="dl" style="margin:10px 0 0">'+(PR.asOf?'Kurse aus Scalable, Stand '+esc(PR.asOf)+'.':'Automatische Kurse noch nicht geladen.')+'</p></div>';
+  h+='</div>';
   [['etfs','ETFs'],['quality','Quality – Compounder'],['sell','Verkaufskandidaten']].forEach(function(x){
     var l=S[x[0]];h+='<div class="card">'+secHead(x[0],x[1],l.length,sum(l,val));
     if(sec()[x[0]])h+=posRows(l,x[0])+'<button class="add" data-a="posNew" data-sec="'+x[0]+'">+ Position hinzufügen</button>';
@@ -316,9 +316,10 @@ function vDepot(){
       h+=prow('coinDetail','data-k="'+esc(k)+'"',k,numOut(q)+' · '+l.length+' Kauf'+(l.length>1?'e':''),v==null?null:v-c,c,v==null?c:v,RCOL.crypto);
       if(false)l.forEach(function(x){h+='<button class="row" style="padding-left:14px" data-a="cryEdit" data-id="'+x.id+'"><span class="l"><div class="s num">'+dDE(x.date)+' · '+numOut(x.qty)+' zu '+eur(x.price)+'</div>'+(x.note?'<div class="s">'+esc(x.note)+'</div>':'')+'</span><span class="r num">'+eur(x.cost)+'</span></button>'});
     });
-    h+='<button class="add" data-a="cryNew">+ Krypto-Kauf hinzufügen</button><p class="hint">Einstand '+eur(t.kryC)+(live?(cryLive().miss?' · '+cryLive().miss+' Käufe ohne Kurs, mit Einstand gerechnet':''):' · Live-Kurse nicht erreichbar.')+'</p><label class="f" for="cryVal">Krypto-Wert von Hand (nur falls keine Live-Kurse)</label><input id="cryVal" inputmode="decimal" value="'+esc(numOut(S.cryptoValue,2))+'" placeholder="'+esc(numOut(t.kryC,2))+'">';
+    h+='<button class="add" data-a="cryNew">+ Krypto-Kauf hinzufügen</button><p class="hint">Einstand '+eur(t.kryC)+(live?(cryLive().miss?' · '+cryLive().miss+' Käufe ohne Kurs, mit Einstand gerechnet':''):' · Live-Kurse nicht erreichbar.')+'</p>';
   }
-  return h+'</div>';
+  h+='</div>'+(PR.asOf?'<p class="hint" style="text-align:center;margin:4px 0 8px">Kurse aus Scalable Capital vom '+esc(PR.asOf)+'</p>':'');
+  return h;
 }
 
 function vGv(){
