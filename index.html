@@ -75,7 +75,7 @@ h2.hd{display:flex;align-items:center;gap:10px;justify-content:flex-start}h2.hd>
 .cico{display:inline-flex;align-items:center;gap:7px}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 6px;font-size:13px;font-weight:700}
 .srch{position:relative;margin-bottom:12px}.srch .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soft);width:18px;height:18px}.srch input{padding-left:38px}
-#hSub .ico{width:14px;height:14px}
+#hSub{display:block;text-align:center;font-size:12.5px;color:var(--soft);padding:10px 0 0}#hSub .ico{width:14px;height:14px}
 .btn .ico{margin-right:4px}
 .add{font-size:14px;color:var(--acc);font-weight:700;min-height:36px;padding:0 4px}
 input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
@@ -102,8 +102,8 @@ svg.ch text{fill:var(--soft);font-size:11px}
 </head>
 <body>
 <div id="app">
- <header><div class="wrap hwrap"><button class="logo" data-a="tab" data-t="home" aria-label="Zur Übersicht"><img src="icon2-192.png" alt="" width="42" height="42"></button><div><h1 id="hTitle">Übersicht</h1><small id="hSub">&nbsp;</small></div></div></header>
- <main><div class="wrap" id="view"></div></main>
+ <header><div class="wrap hwrap"><button class="logo" data-a="tab" data-t="home" aria-label="Zur Übersicht"><img src="icon2-192.png" alt="" width="42" height="42"></button><h1 id="hTitle">Übersicht</h1></div></header>
+ <main><div class="wrap" id="view"></div><div class="wrap"><small id="hSub">&nbsp;</small></div></main>
  <nav id="nav"></nav>
 </div>
 <div id="sheet" hidden><div class="p" id="sheetP" role="dialog" aria-modal="true"></div></div>
@@ -309,7 +309,7 @@ function vHome(){
 function vSales(){
   var h='<div class="srch">'+ic('search')+'<input type="search" id="q" placeholder="Suchen (Wertpapier, Anmerkung)" value="'+esc(ui.q)+'"></div>';
   h+='<div id="saleList">'+saleList()+'</div>';
-  h+='<div style="position:sticky;bottom:-24px;margin:0 -16px -24px;padding:16px 16px 14px;background:linear-gradient(to bottom,transparent,var(--bg) 40%)"><button class="btn pri block" data-a="saleNew">+ Neuer Verkauf</button></div>';
+  h+='<div style="position:sticky;bottom:-24px;margin:0 -16px;padding:16px 16px 14px;background:linear-gradient(to bottom,transparent,var(--bg) 40%)"><button class="btn pri block" data-a="saleNew">+ Neuer Verkauf</button></div>';
   return h;
 }
 function saleList(){
