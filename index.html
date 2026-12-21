@@ -113,7 +113,7 @@ onAuthStateChanged(auth,u=>{
   if(!u){L.hidden=skipped;if(skipped){done=true;window.FB_resolve(null)}return}
   done=true;L.hidden=true;try{localStorage.removeItem("inv.skipLogin")}catch(e){}
   const ref=doc(db,"investieren",u.uid,"docs","state");
-  window.FB_resolve({email:u.email,save:v=>setDoc(ref,v),watch:(cb,err)=>onSnapshot(ref,cb,err)});
+  window.FB_resolve({email:u.email,save:v=>setDoc(ref,v),watch:(cb,err)=>onSnapshot(ref,{includeMetadataChanges:true},cb,err)});
 });
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
@@ -364,7 +364,7 @@ function render(keep){
   var v=document.querySelector('main'),st=v.scrollTop;
   var tt=TABS.find(function(x){return x[0]===ui.tab});
   $('hTitle').textContent=tt[1];
-  $('hSub').textContent=CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':'Nur auf diesem Gerät · tippen zum Sichern';$('hSub').style.cursor=CLOUD.state==='an'?'':'pointer';$('hSub').onclick=CLOUD.state==='an'?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
+  $('hSub').textContent=CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':CLOUD.api?'Verbinde mit '+(CLOUD.email||'Konto')+' …':'Nur auf diesem Gerät · tippen zum Sichern';$('hSub').style.cursor=(CLOUD.state==='an'||CLOUD.api)?'':'pointer';$('hSub').onclick=(CLOUD.state==='an'||CLOUD.api)?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
   $('view').innerHTML={home:vHome,sales:vSales,depot:vDepot,gv:vGv,goals:vGoals}[ui.tab]();
   $('nav').innerHTML=TABS.map(function(x){return '<button data-a="tab" data-t="'+x[0]+'" class="'+(ui.tab===x[0]?'on':'')+'"'+(ui.tab===x[0]?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg>'+x[1]+'</button>'}).join('');
   v.scrollTop=keep?st:0;
@@ -559,7 +559,7 @@ readImport().then(function(d){pendingImport=d;return window.FB}).then(function(a
     var r=snap.exists()?snap.data():null;
     if(r&&(r.mod||0)>(S.mod||0)&&r.mod!==CLOUD.lastSent){S=fix(r);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
     else if(first&&(!r||(S.mod||0)>(r.mod||0))&&S.mod)cloudPush();
-    if(!snap.metadata.fromCache)CLOUD.state='an';
+    if(!snap.metadata.fromCache){if(CLOUD.state!=='an'){CLOUD.state='an';if($('sheet').hidden)render(true)}}
     if(first){first=false;offerImport(pendingImport)}
     if(!CLOUD.priced){CLOUD.priced=true;ensureIsin();loadPrices()}
     if($('sheet').hidden)render(true);
