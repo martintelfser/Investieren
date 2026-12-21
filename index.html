@@ -375,7 +375,7 @@ var tt;function toast(m){var t=$('toast');t.textContent=m;t.hidden=false;clearTi
 var ED=null;
 
 /* ---------- Kurschart mit Käufen ---------- */
-var CH=null,CHC={},TFS=[['w','1 W'],['m','1 M'],['y','1 J'],['5','5 J'],['x','MAX']];
+var CH=null,CHC={},TFS=[['w','1 W'],['m','1 M'],['ytd','YTD'],['y','1 J'],['5','5 J'],['x','MAX']];
 function chSpan(tf){return {w:7,m:31,y:366,x:1e5}[tf]*864e5}
 function posDetail(sec,id){var p=S[sec].find(function(x){return x.id===id});if(!p)return;
   var bs=((S.tx||{})[p.isin]||[]).map(function(b){return {d:b[0],q:b[1],p:b[2]}});
@@ -389,35 +389,50 @@ function chLoad(){var o=CH,key=(o.isin||o.cg)+'|'+(o.kind==='coin'?o.tf:'');
     fetch('charts/'+o.isin+'.json?d='+encodeURIComponent(PR.asOf||'')).then(function(r){return r.ok?r.json():null}).then(function(d){CHC[key]=d||{err:'Für dieses Wertpapier gibt es noch keinen Kursverlauf.'};if(CH===o){o.data=CHC[key];chRender()}}).catch(function(){if(CH===o){o.data={err:'Kursverlauf nicht erreichbar.'};chRender()}})}
   else{if(!o.cg){o.data={err:'Für diesen Coin gibt es keinen Kursverlauf.'};chRender();return}
     var fin=function(v){CHC[key]=v;if(CH===o){o.data=v;chRender()}};
-    var cg=function(){var days={w:7,m:30,y:365,'5':365,x:365}[o.tf];fetch('https://api.coingecko.com/api/v3/coins/'+o.cg+'/market_chart?vs_currency=eur&days='+days).then(function(r){return r.ok?r.json():null}).then(function(d){fin(d&&d.prices?{pts:d.prices.map(function(p){return [p[0]/6e4,p[1]]}),short:o.tf==='x'||o.tf==='5'}:{err:'Kursverlauf nicht erreichbar.'})}).catch(function(){fin({err:'Kursverlauf nicht erreichbar.'})})};
-    var iv={w:['1h',168],m:['4h',186],y:['1d',366],'5':['1w',261],x:['1w',1000]}[o.tf],B='https://data-api.binance.vision/api/v3/klines?interval='+iv[0]+'&limit='+iv[1]+'&symbol=';
+    var cg=function(){var ydays=Math.ceil((Date.now()-new Date(new Date().getFullYear(),0,1).getTime())/864e5)+1;var days={w:7,m:30,ytd:ydays,y:365,'5':365,x:365}[o.tf];fetch('https://api.coingecko.com/api/v3/coins/'+o.cg+'/market_chart?vs_currency=eur&days='+days).then(function(r){return r.ok?r.json():null}).then(function(d){fin(d&&d.prices?{pts:d.prices.map(function(p){return [p[0]/6e4,p[1]]}),short:o.tf==='x'||o.tf==='5'}:{err:'Kursverlauf nicht erreichbar.'})}).catch(function(){fin({err:'Kursverlauf nicht erreichbar.'})})};
+    var iv={w:['1h',168],m:['4h',186],ytd:['1d',Math.ceil((Date.now()-new Date(new Date().getFullYear(),0,1).getTime())/864e5)+1],y:['1d',366],'5':['1w',261],x:['1w',1000]}[o.tf],B='https://data-api.binance.vision/api/v3/klines?interval='+iv[0]+'&limit='+iv[1]+'&symbol=';
     var kl=function(sym){return fetch(B+sym).then(function(r){if(!r.ok)throw 0;return r.json()})};
     Promise.all([kl(tick(o.coin)+'USDT'),kl('EURUSDT')]).then(function(r){var eu={},ks=Object.keys,ek;r[1].forEach(function(k){eu[k[0]]=+k[4]});ek=r[1].map(function(k){return k[0]});
       var near=function(t){if(eu[t])return eu[t];var b=ek[0];for(var i=0;i<ek.length;i++){if(ek[i]<=t)b=ek[i];else break}return eu[b]};
       var pts=r[0].map(function(k){var e=near(k[0]);return e?[(k[0]+(k[6]-k[0])/2)/6e4,+k[4]/e]:null}).filter(Boolean);if(pts.length<2)throw 0;fin({pts:pts})}).catch(cg)}
 }
-function chPts(){var o=CH,d=o.data;if(!d||d.err)return null;if(o.kind==='coin')return d.pts;if(o.tf==='5'){var lim=(Date.now()-5*365.25*864e5)/6e4;return (d.x||[]).filter(function(p){return p[0]>=lim})}return d[o.tf]||null}
+function chPts(){var o=CH,d=o.data;if(!d||d.err)return null;if(o.kind==='coin')return d.pts;var y0=new Date(new Date().getFullYear(),0,1).getTime()/6e4;if(o.tf==='ytd'){var src=(Date.now()/6e4-y0<45*1440)?d.m:d.y;return (src||[]).filter(function(p){return p[0]>=y0})}if(o.tf==='5'){var lim=(Date.now()-5*365.25*864e5)/6e4;return (d.x||[]).filter(function(p){return p[0]>=lim})}return d[o.tf]||null}
 function chSvg(){var o=CH,pts=chPts();if(!o.data)return '<div class="chmsg">Kursverlauf wird geladen …</div>';if(!pts||pts.length<2)return '<div class="chmsg">'+esc((o.data&&o.data.err)||'Kein Kursverlauf vorhanden.')+'</div>';
-  var W=340,H=210,L=4,R=W-46,Tp=14,Bm=H-22,t0=pts[0][0]*6e4,t1=pts[pts.length-1][0]*6e4;
+  var W=340,H=220,L=4,R=W-46,Tp=28,Bm=H-22,t0=pts[0][0]*6e4,t1=pts[pts.length-1][0]*6e4;
   var bs=o.buys.filter(function(b){var t=new Date(b.d).getTime();return b.p>0&&t>=t0-864e5&&t<=t1+864e5});
   var lo=Infinity,hi=-Infinity;pts.forEach(function(p){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])});bs.forEach(function(b){lo=Math.min(lo,b.p);hi=Math.max(hi,b.p)});var pad=(hi-lo)*0.08||hi*0.05||1;lo-=pad;hi+=pad;
   var X=function(t){return L+(t-t0)/((t1-t0)||1)*(R-L)},Y=function(v){return Tp+(hi-v)/(hi-lo)*(Bm-Tp)};
   var s='',step=(hi-lo)/3;for(var i=1;i<=2;i++){var v=lo+step*i;s+='<line x1="'+L+'" x2="'+R+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="chg"/><text x="'+(R+5)+'" y="'+(Y(v)+4).toFixed(1)+'" class="cht">'+numOut(+v.toPrecision(3))+'</text>'}
-  for(var j=0;j<4;j++){var tt=t0+(t1-t0)*(j+0.5)/4,dt=new Date(tt),lab=o.tf==='w'?['So','Mo','Di','Mi','Do','Fr','Sa'][dt.getDay()]:o.tf==='m'?dt.getDate()+'.'+(dt.getMonth()+1)+'.':o.tf==='y'?MON[dt.getMonth()].slice(0,3):String(dt.getFullYear());s+='<text x="'+X(tt).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="cht">'+lab+'</text>'}
+  for(var j=0;j<4;j++){var tt=t0+(t1-t0)*(j+0.5)/4,dt=new Date(tt),lab=o.tf==='w'?['So','Mo','Di','Mi','Do','Fr','Sa'][dt.getDay()]:o.tf==='m'?dt.getDate()+'.'+(dt.getMonth()+1)+'.':(o.tf==='y'||o.tf==='ytd')?MON[dt.getMonth()].slice(0,3):String(dt.getFullYear());s+='<text x="'+X(tt).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="cht">'+lab+'</text>'}
   s+='<polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" points="'+pts.map(function(p){return X(p[0]*6e4).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ')+'"/>';
-  var last=pts[pts.length-1][1];o.last=last;o.vis=bs;
+  var last=pts[pts.length-1][1];o.last=last;o.vis=bs;o.sc={W:W,H:H,L:L,R:R,Tp:Tp,Bm:Bm,X:X,Y:Y,pts:pts};
   bs.forEach(function(b,i){var x=X(new Date(b.d).getTime()),y=Y(b.p),sel=o.sel===i;s+='<circle data-a="buyTip" data-i="'+i+'" tabindex="0" role="button" aria-label="Kauf am '+dDE(b.d)+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(sel?7.5:5)+'" fill="#1D9E75" stroke="var(--card)" stroke-width="2" style="cursor:pointer"/><circle data-a="buyTip" data-i="'+i+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="14" fill="transparent" style="cursor:pointer"/>'});
   if(o.sel!=null&&bs[o.sel]){var b=bs[o.sel],x=X(new Date(b.d).getTime()),y=Y(b.p),d=(last/b.p-1)*100,w=132,h=50,right=x<R-w-16,bx=right?x+12:x-w-12,by=Math.min(Math.max(y-h/2,2),Bm-h),pc=(d>=0?'+':'−')+pct(Math.abs(d),1);
     s+='<g class="chtip"><rect x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+w+'" height="'+h+'" rx="10"/><rect x="'+bx.toFixed(1)+'" y="'+(by+8).toFixed(1)+'" width="3" height="'+(h-16)+'" rx="1.5" style="fill:#1D9E75;stroke:none"/><text x="'+(bx+12).toFixed(1)+'" y="'+(by+20).toFixed(1)+'" class="chq">'+numOut(b.q)+' × '+eur(b.p)+'</text><text x="'+(bx+12).toFixed(1)+'" y="'+(by+39).toFixed(1)+'" class="cht">'+dDE(b.d)+'</text><text x="'+(bx+w-10).toFixed(1)+'" y="'+(by+39).toFixed(1)+'" text-anchor="end" class="'+(d>=0?'pos':'neg')+'" style="font-size:11px;font-weight:700;fill:currentColor">'+pc+'</text></g>'}
   var hid=o.buys.length-bs.length;
-  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Kursverlauf '+esc(o.name)+' mit '+bs.length+' Käufen">'+s+'</svg><p class="hint" style="margin:2px 0 0">'+(bs.length?'Grüne Punkte = Käufe, antippen für Details.':'Keine Käufe in diesem Zeitraum.')+(hid>0&&o.tf!=='x'?' '+hid+(hid===1?' weiterer Kauf':' weitere Käufe')+' bei MAX.':'')+(o.data&&o.data.short?' Voller Verlauf gerade nicht erreichbar, gezeigt wird 1 Jahr.':'')+'</p>'}
+  s+='<g id="chX" style="pointer-events:none"></g>';
+  return '<svg id="chSv" viewBox="0 0 '+W+' '+H+'" width="100%" style="touch-action:pan-y;-webkit-user-select:none;user-select:none" role="img" aria-label="Kursverlauf '+esc(o.name)+' mit '+bs.length+' Käufen">'+s+'</svg><p class="hint" style="margin:2px 0 0">'+(bs.length?'Linie berühren zeigt den Kurs, grüne Punkte = Käufe.':'Linie berühren zeigt den Kurs. Keine Käufe in diesem Zeitraum.')+(hid>0&&o.tf!=='x'?' '+hid+(hid===1?' weiterer Kauf':' weitere Käufe')+' bei MAX.':'')+(o.data&&o.data.short?' Voller Verlauf gerade nicht erreichbar, gezeigt wird 1 Jahr.':'')+'</p>'}
+
+function chFmt(m){var d=new Date(m*6e4),p=function(n){return (n<10?'0':'')+n};var day=p(d.getDate())+'.'+p(d.getMonth()+1)+'.';
+  return CH.tf==='w'||CH.tf==='m'?['So','Mo','Di','Mi','Do','Fr','Sa'][d.getDay()]+' '+day+' '+p(d.getHours())+':'+p(d.getMinutes()):day+d.getFullYear()}
+function chScrub(ev){var o=CH,sc=o&&o.sc,svg=$('chSv');if(!sc||!svg)return;var r=svg.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*sc.W;x=Math.max(sc.L,Math.min(sc.R,x));
+  var pts=sc.pts,best=pts[0],bd=1e9;for(var i=0;i<pts.length;i++){var dx=Math.abs(sc.X(pts[i][0]*6e4)-x);if(dx<bd){bd=dx;best=pts[i]}}
+  var px=sc.X(best[0]*6e4),py=sc.Y(best[1]),txt=chFmt(best[0]),val=eur(best[1]),w=Math.max(118,(txt.length+val.length)*5.6+26),bx=Math.max(0,Math.min(sc.W-w,px-w/2)),d=o.last?(o.last/best[1]-1):0;
+  var g='<line x1="'+px.toFixed(1)+'" x2="'+px.toFixed(1)+'" y1="'+sc.Tp+'" y2="'+sc.Bm+'" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="3 3"/><circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/>'
+   +'<rect x="'+bx.toFixed(1)+'" y="1" width="'+w.toFixed(0)+'" height="22" rx="11" fill="var(--ink)"/><text x="'+(bx+w/2).toFixed(1)+'" y="16" text-anchor="middle" style="font-size:11.5px;fill:var(--card)"><tspan style="font-weight:700">'+val+'</tspan>  ·  '+txt+'</text>';
+  $('chX').innerHTML=g;var tip=svg.querySelector('.chtip');if(tip){tip.remove();o.sel=null;svg.querySelectorAll('circle[data-a=buyTip][r="7.5"]').forEach(function(c){c.setAttribute('r','5')})}}
+function chBind(){var svg=$('chSv');if(!svg)return;var down=false;
+  svg.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('[data-a=buyTip]'))return;down=true;chScrub(e)});
+  svg.addEventListener('pointermove',function(e){if(down||e.pointerType==='mouse')chScrub(e)});
+  ['pointerup','pointercancel','pointerleave'].forEach(function(n){svg.addEventListener(n,function(){down=false})})}
+
 function chRender(){var o=CH,d=o.has?o.val-o.cost:null;
   var h='<h3 style="margin-bottom:2px">'+esc(o.name.replace(/ \(Acc\)$/,''))+'</h3><div class="hint" style="margin:0 0 8px">'+numOut(o.qty)+' Stk · Wert <b class="num">'+eur0(o.val)+'</b>'+(d!=null?' · <b class="num '+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'−')+eur0(Math.abs(d))+'</b>':'')+'</div>';
   h+='<div class="chips" role="group" aria-label="Zeitraum">'+TFS.map(function(t){return '<button class="chip'+(o.tf===t[0]?' on':'')+'" data-a="chTf" data-tf="'+t[0]+'" aria-pressed="'+(o.tf===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
   h+='<div id="chBox">'+chSvg()+'</div>';
   if(o.kind==='coin'){h+='<div class="lbl" style="margin:14px 0 4px">Käufe</div>';o.buys.slice().sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(b){h+='<button class="row" data-a="cryEdit" data-id="'+b.id+'"><span class="l"><div class="s num" style="color:var(--ink)">'+dDE(b.d)+' · '+numOut(b.q)+' zu '+eur(b.p)+'</div></span><span class="r num">'+eur(b.q*b.p)+'</span></button>'})}
   h+='<div class="btns"><button class="btn" data-a="chClose">Schließen</button>'+(o.kind==='pos'?'<button class="btn pri" data-a="posEdit" data-sec="'+o.sec+'" data-id="'+o.id+'">Bearbeiten</button>':'<button class="btn pri" data-a="cryNew">+ Kauf</button>')+'</div>';
-  sheet(h)}
+  sheet(h);chBind()}
 
 function sheet(html){$('sheetP').innerHTML=html;$('sheet').hidden=false;$('sheetP').scrollTop=0}
 function close(){$('sheet').hidden=true;ED=null}
@@ -479,7 +494,7 @@ var A={
   posDetail:function(b){posDetail(b.dataset.sec,b.dataset.id)},
   coinDetail:function(b){coinDetail(b.dataset.k)},
   chTf:function(b){CH.tf=b.dataset.tf;CH.sel=null;CH.data=null;chRender();chLoad()},
-  buyTip:function(b){var i=+b.dataset.i;CH.sel=CH.sel===i?null:i;$('chBox').innerHTML=chSvg()},
+  buyTip:function(b){var i=+b.dataset.i;CH.sel=CH.sel===i?null:i;$('chBox').innerHTML=chSvg();chBind()},
   chClose:function(){close()},
   secToggle:function(b){var o=sec();o[b.dataset.k]=o[b.dataset.k]?0:1;try{localStorage.setItem('investieren.sec',JSON.stringify(o))}catch(e){}render(true)},
   coinToggle:function(b){ui.open[b.dataset.k]=!ui.open[b.dataset.k];render(true)},
