@@ -158,7 +158,7 @@ function cloudPush(){if(!CLOUD.api)return;clearTimeout(CLOUD.timer);CLOUD.timer=
 
 /* ---------- Berechnungen ---------- */
 function sum(a,f){return a.reduce(function(s,x){return s+(f(x)||0)},0)}
-var PR={asOf:null,prices:{}},CG={};
+var PR={asOf:null,prices:{}},CG={};try{var _cg=JSON.parse(localStorage.getItem('investieren.cg')||'null');if(_cg&&_cg.p)CG=_cg.p}catch(e){}
 var ISIN={'iShares Core MSCI World (Acc)':'IE00B4L5Y983','iShares Core S&P 500 (Acc)':'IE00B5BMR087','iShares MSCI EM Asia (Acc)':'IE00B5L8K969','Alphabet A':'US02079K3059','MercadoLibre':'US58733R1023','Linde':'IE000S9YS762','Schneider Electric':'FR0000121972','S&P Global':'US78409V1044','TJX Companies':'US8725401090','ASML Holding':'NL0010273215','Intuitive Surgical':'US46120E6023','Atlas Copco B':'SE0017486897','MasterCard A':'US57636Q1040','SK Hynix (GDR)':'US78392B1070','Vaxcyte':'US92243G1085'};
 var COIN={ETH:'ethereum',IOTA:'iota',XRP:'ripple',XLM:'stellar',ATOM:'cosmos',SOL:'solana',LINK:'chainlink',XTZ:'tezos',ADA:'cardano',DOT:'polkadot',TRX:'tron',KSM:'kusama',ICP:'internet-computer',AAVE:'aave',TRB:'tellor',LRC:'loopring',VET:'vechain',BTC:'bitcoin',BNB:'binancecoin'};
 function tick(c){return String(c||'').split(' ')[0].toUpperCase()}
@@ -170,7 +170,10 @@ function ensureIsin(){var ch=false;['etfs','quality','sell'].forEach(function(k)
 function loadPrices(){
   fetch('prices.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.prices){PR=d;markMilestones();if($('sheet').hidden)render(true)}}).catch(function(){});
   var ids={};S.crypto.forEach(function(c){var i=COIN[tick(c.coin)];if(i)ids[i]=1});var l=Object.keys(ids);if(!l.length)return;
-  fetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=eur&ids='+l.join(',')).then(function(r){return r.ok?r.json():null}).then(function(d){if(!d)return;Object.keys(d).forEach(function(k){if(d[k]&&d[k].eur!=null)CG[k]=d[k].eur});if($('sheet').hidden)render(true)}).catch(function(){});
+  var save=function(){try{localStorage.setItem('investieren.cg',JSON.stringify({t:Date.now(),p:CG}))}catch(e){}if($('sheet').hidden)render(true)};
+  var bin=function(){var tk={};S.crypto.forEach(function(c){var t=tick(c.coin);if(COIN[t])tk[t]=COIN[t]});var syms=Object.keys(tk).map(function(t){return t+'USDT'}).concat(['EURUSDT']);
+    return fetch('https://data-api.binance.vision/api/v3/ticker/price?symbols='+encodeURIComponent(JSON.stringify(syms))).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){var m={};a.forEach(function(x){m[x.symbol]=+x.price});var eu=m.EURUSDT;if(!eu)throw 0;var n=0;Object.keys(tk).forEach(function(t){if(m[t+'USDT']){CG[tk[t]]=m[t+'USDT']/eu;n++}});if(!n)throw 0;save()})};
+  fetch('https://api.coingecko.com/api/v3/simple/price?vs_currencies=eur&ids='+l.join(',')).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){var n=0;Object.keys(d||{}).forEach(function(k){if(d[k]&&d[k].eur!=null){CG[k]=d[k].eur;n++}});if(!n)throw 0;save()}).catch(function(){bin().catch(function(){})});
 }
 function T(){
   var etfC=sum(S.etfs,function(p){return p.cost}),aktC=sum(S.quality,function(p){return p.cost})+sum(S.sell,function(p){return p.cost}),kryC=sum(S.crypto,function(p){return p.cost});
