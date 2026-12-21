@@ -243,13 +243,13 @@ var RPAL={etfs:['#0C447C','#185FA5','#378ADD','#85B7EB'],akt:['#04342C','#085041
 function ringItems(){var L=[],ai=0;S.etfs.slice().sort(function(a,b){return val(b)-val(a)}).forEach(function(p,i){L.push({n:p.name.replace(/ \(Acc\)$/,''),c:'ETFs',v:val(p),col:RPAL.etfs[i%4]})});
   S.quality.concat(S.sell).slice().sort(function(a,b){return val(b)-val(a)}).forEach(function(p){L.push({n:p.name,c:'Aktien',v:val(p),col:RPAL.akt[ai++%5]})});
   var k=T().kryV;if(k>0)L.push({n:'Krypto (KuCoin)',c:'Krypto',v:k,col:RPAL.kry[0]});return L.filter(function(x){return x.v>0})}
-function ringCard(){var L=ringItems(),tot=sum(L,function(x){return x.v})||1;if(!L.length)return '';var si=Math.min(ui.ring||0,L.length-1),cx=150,cy=112,a=-Math.PI/2,h='';
+function ringCard(){var L=ringItems(),tot=sum(L,function(x){return x.v})||1;if(!L.length)return '';var si=ui.ring==null?-1:Math.min(ui.ring,L.length-1),cx=150,cy=112,a=-Math.PI/2,h='';
   var arc=function(R,r,a0,a1){if(a1-a0>=2*Math.PI-1e-6)a1=a0+2*Math.PI-1e-4;var lg=a1-a0>Math.PI?1:0,P=function(q,t){return (cx+q*Math.cos(t)).toFixed(2)+' '+(cy+q*Math.sin(t)).toFixed(2)};return 'M'+P(R,a0)+'A'+R+' '+R+' 0 '+lg+' 1 '+P(R,a1)+'L'+P(r,a1)+'A'+r+' '+r+' 0 '+lg+' 0 '+P(r,a0)+'Z'};
   L.forEach(function(x,i){var da=x.v/tot*2*Math.PI,sel=i===si;h+='<path data-a="ringSel" data-i="'+i+'" tabindex="0" role="button" aria-label="'+esc(x.n)+' '+pct(x.v/tot*100)+'" d="'+arc(sel?102:96,sel?58:62,a,a+da)+'" fill="'+x.col+'" stroke="var(--card)" stroke-width="1.5" style="cursor:pointer;outline:none"/>';a+=da});
-  var x=L[si],nm=x.n.length>15?x.n.slice(0,14)+'…':x.n;
-  h+='<text x="'+cx+'" y="'+(cy-6)+'" text-anchor="middle" style="font-size:13px;fill:var(--soft)">'+esc(nm)+'</text><text x="'+cx+'" y="'+(cy+20)+'" text-anchor="middle" style="font-size:23px;font-weight:700;fill:var(--ink)">'+pct(x.v/tot*100)+'</text>';
+  var x=si>=0?L[si]:null,nm=x?(function(n){n=n.replace(/^iShares (Core )?/,'');return n.length>16?n.slice(0,15)+'…':n})(x.n):'Marktwert';
+  h+='<text x="'+cx+'" y="'+(cy-6)+'" text-anchor="middle" style="font-size:13px;fill:var(--soft)">'+esc(nm)+'</text><text x="'+cx+'" y="'+(cy+20)+'" text-anchor="middle" style="font-size:'+(x?23:21)+'px;font-weight:700;fill:var(--ink)">'+(x?pct(x.v/tot*100):eur0(tot))+'</text>';
   return '<div class="card" id="ringCard"><h2>Aufteilung nach Positionen</h2><svg viewBox="0 0 300 224" width="100%" style="max-width:340px;display:block;margin:0 auto" role="img" aria-label="Ringdiagramm aller Positionen, antippen für Details">'+h+'</svg>'
-   +'<div class="rinfo" aria-live="polite" aria-atomic="true"><span class="rsw" style="background:'+x.col+'"></span><span class="l"><b>'+esc(x.n)+'</b><div class="soft" style="font-size:12.5px">'+x.c+'</div></span><b class="num">'+pct(x.v/tot*100)+'</b><span class="num soft" style="width:78px;text-align:right">'+eur0(x.v)+'</span></div></div>'}
+   +(x?'<div class="rinfo" aria-live="polite" aria-atomic="true"><span class="rsw" style="background:'+x.col+'"></span><span class="l"><b>'+esc(x.n)+'</b><div class="soft" style="font-size:12.5px">'+x.c+'</div></span><b class="num">'+pct(x.v/tot*100)+'</b><span class="num soft" style="width:78px;text-align:right">'+eur0(x.v)+'</span></div>':'<div aria-live="polite" aria-atomic="true"></div>')+'</div>'}
 
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
@@ -489,7 +489,7 @@ var A={
   posEdit:function(b){posForm(b.dataset.sec,S[b.dataset.sec].find(function(x){return x.id===b.dataset.id}))},
   cryNew:function(){cryForm(null)},
   cryEdit:function(b){cryForm(S.crypto.find(function(x){return x.id===b.dataset.id}))},
-  ringSel:function(b){ui.ring=+b.dataset.i;var c=$('ringCard');if(c)c.outerHTML=ringCard()},
+  ringSel:function(b){var i=+b.dataset.i;ui.ring=ui.ring===i?null:i;var c=$('ringCard');if(c)c.outerHTML=ringCard()},
   posDetail:function(b){posDetail(b.dataset.sec,b.dataset.id)},
   coinDetail:function(b){coinDetail(b.dataset.k)},
   chTf:function(b){CH.tf=b.dataset.tf;CH.sel=null;CH.data=null;chRender();chLoad()},
