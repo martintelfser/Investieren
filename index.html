@@ -239,7 +239,7 @@ function vHome(){
   h+=gainBars(t);
   h+='<div class="kpis"><div class="kpi"><span class="lbl">Realisierte Gewinne</span><b class="num '+(all.g+all.l>=0?'pos':'neg')+'">'+sgn(all.g+all.l)+'</b></div><div class="kpi"><span class="lbl">G&V '+yr+'</span><b class="num '+(y.g+y.l>=0?'pos':'neg')+'">'+sgn(y.g+y.l)+'</b></div></div><div style="height:12px"></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount}),next=ms.find(function(m){return m.amount>t.value});
-  if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card"><h2>Nächster Meilenstein</h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--acc)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel'+(prev?' · zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):''):'')+'</div></div>'}
+  if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card" data-a="gotoMs" role="link" tabindex="0" style="cursor:pointer"><h2>Nächster Meilenstein <span class="soft" aria-hidden="true">›</span></h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--acc)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel'+(prev?' · zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):''):'')+'</div></div>'}
   if(!S.sales.length&&!S.etfs.length)h+='<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen und unter Verkäufe deine Verkäufe ein.</p></div>';
   return h;
 }
@@ -307,7 +307,7 @@ function vGoals(){
     h+='<button class="row" data-a="posEdit" data-sec="quality" data-id="'+p.id+'"><span class="l"><div class="t">'+esc(p.name)+'</div><div class="bar"><i style="width:'+Math.min(100,z?ist/z*100:0).toFixed(1)+'%;background:'+(ist>=z?'var(--pos)':'var(--akt)')+'"></i></div></span><span class="r num"><div>'+pct(ist,2)+' → '+pct(z,0)+'</div><div class="'+(miss>0?'':'soft')+'" style="font-size:13px">'+(miss>0?'fehlt '+eur0(miss):'erreicht')+'</div></span></button>'});
   h+='<div class="row"><b>Summe</b><b class="num">'+pct(is,2)+' → '+pct(zs,0)+'</b></div><p class="hint">Bezogen auf den gesamten Marktwert ('+eur0(tot)+'). Ziel je Aktie änderst du durch Antippen.</p></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount});
-  h+='<div class="card"><h2>Meilensteine <button class="add" data-a="paEdit">Annahme '+pct(S.pa,1)+' p. a.</button></h2>';
+  h+='<div class="card" id="msCard"><h2>Meilensteine <button class="add" data-a="paEdit">Annahme '+pct(S.pa,1)+' p. a.</button></h2>';
   ms.forEach(function(m){var ok=tot>=m.amount;h+='<button class="row" data-a="msEdit" data-id="'+m.id+'"><span class="l"><span class="'+(ok?'pos':'soft')+'">'+(ok?'✓':'○')+'</span> <b class="num">'+eur0(m.amount)+'</b></span><span class="r '+(ok?'soft':'')+'">'+(ok&&m.reached?'erreicht '+dDE(m.reached):esc(m.date))+'</span></button>'});
   h+='<button class="add" data-a="msNew">+ Meilenstein</button><p class="hint">Daten sind deine Schätzungen. ✓ = Marktwert hat den Betrag erreicht.</p></div>';
   h+='<div class="card"><h2>Kursziele</h2>';S.targets.forEach(function(x){h+='<button class="row" data-a="tgEdit" data-id="'+x.id+'"><span class="l">'+esc(x.name)+'</span><span class="r num">Ziel bei '+eur(x.target)+'</span></button>'});h+='<button class="add" data-a="tgNew">+ Kursziel</button></div>';
@@ -382,6 +382,7 @@ function del(){
 /* ---------- Ereignisse ---------- */
 var A={
   tab:function(b){ui.tab=b.dataset.t;render()},
+  gotoMs:function(){ui.tab='goals';render();var el=$('msCard');if(el){el.scrollIntoView({block:'start'});document.querySelector('main').scrollTop-=12}},
   saleNew:function(){saleForm(null)},
   saleEdit:function(b){saleForm(S.sales.find(function(x){return x.id===b.dataset.id}))},
   posNew:function(b){posForm(b.dataset.sec,null)},
@@ -415,7 +416,7 @@ document.addEventListener('change',function(e){
   else if(t.id==='mktDate'){S.mktDate=t.value.trim();persist();toast('Gespeichert')}
   else if(t.id==='taxNote'){S.taxNote=t.value;persist();toast('Notiz gespeichert')}
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close();else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='gotoMs'){e.preventDefault();A.gotoMs()}});
 
 /* ---------- Import über Link (einmalig) ---------- */
 async function readImport(){
