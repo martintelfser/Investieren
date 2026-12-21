@@ -254,7 +254,7 @@ function ringCard(){var L=ringItems(),tot=sum(L,function(x){return x.v})||1;if(!
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
   var up=diff>=0,col=up?'pos':'neg',g='display:grid;grid-template-columns:22px 1fr auto;align-items:baseline;row-gap:6px';
-  var h='<div class="card">';
+  var h='<div class="card"><h2>Mein Depot</h2>';
   h+='<div class="num" style="'+g+'"><span></span><span class="soft" style="font-size:15px">Eingezahltes Geld</span><span style="font-size:20px;text-align:right">'+eur(t.cost)+'</span>';
   h+='<span class="'+col+'" style="font-size:20px;font-weight:700">'+(up?'+':'−')+'</span><span class="soft" style="font-size:15px">'+(up?'Kursgewinn':'Kursverlust')+' <span class="'+col+'">('+pct(t.cost?Math.abs(diff)/t.cost*100:0)+')</span></span><span class="'+col+'" style="font-size:20px;text-align:right">'+eur(Math.abs(diff))+'</span></div>';
   h+='<div style="border-top:2px solid var(--ink);margin:8px 0 6px"></div>';
