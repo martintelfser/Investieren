@@ -316,7 +316,7 @@ function vDepot(){
       h+=prow('coinDetail','data-k="'+esc(k)+'"',k,numOut(q)+' · '+l.length+' Kauf'+(l.length>1?'e':''),v==null?null:v-c,c,v==null?c:v,RCOL.crypto);
       if(false)l.forEach(function(x){h+='<button class="row" style="padding-left:14px" data-a="cryEdit" data-id="'+x.id+'"><span class="l"><div class="s num">'+dDE(x.date)+' · '+numOut(x.qty)+' zu '+eur(x.price)+'</div>'+(x.note?'<div class="s">'+esc(x.note)+'</div>':'')+'</span><span class="r num">'+eur(x.cost)+'</span></button>'});
     });
-    h+='<button class="add" data-a="cryNew">+ Krypto-Kauf hinzufügen</button><p class="hint">Einstand '+eur(t.kryC)+(live?(cryLive().miss?' · '+cryLive().miss+' Käufe ohne Kurs, mit Einstand gerechnet':''):' · Live-Kurse nicht erreichbar.')+'</p>';
+    h+='<button class="add" data-a="cryNew">+ Krypto-Kauf hinzufügen</button>'+(function(){var n=live?(cryLive().miss?cryLive().miss+' Käufe ohne Kurs, mit Einstand gerechnet.':''):'Live-Kurse nicht erreichbar.';return n?'<p class="hint">'+n+'</p>':''})();
   }
   h+='</div>'+(PR.asOf?'<p class="hint" style="text-align:center;margin:4px 0 8px">Kurse aus Scalable Capital vom '+esc(PR.asOf)+'</p>':'');
   return h;
@@ -336,7 +336,7 @@ function vGv(){
 }
 
 function vGoals(){
-  var t=T(),tot=t.value,h='<div class="card"><h2>Aufteilung Ist / Ziel <span class="lbl">Marktwert</span></h2>';
+  var t=T(),tot=t.value,h='<div class="card"><h2>Zielgewichtung</h2>';
   [['etf','ETFs',t.etfV,'var(--etf)'],['aktien','Aktien',t.aktV,'var(--akt)'],['krypto','Krypto',t.kryV,'var(--kry)']].forEach(function(r){var ist=tot?r[2]/tot*100:0,z=S.alloc[r[0]]||0;
     h+='<div class="row" style="border:0;padding:6px 0 0"><span>'+r[1]+'</span><span class="num">'+pct(ist)+' → <button class="add" data-a="allocEdit" data-k="'+r[0]+'" style="min-height:28px">'+pct(z,0)+'</button></span></div><div class="bar"><i style="width:'+ist.toFixed(1)+'%;background:'+r[3]+'"></i><em style="left:'+z+'%"></em></div>'});
   h+='</div>';
