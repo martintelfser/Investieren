@@ -316,7 +316,10 @@ function bdCard(){if(!CT||!CT.companies)return '';var L=bdItems(),tot=T().value|
   if(L.length>10)h+='<button class="ltog" data-a="bdAll" aria-expanded="'+al+'">'+(al?'Weniger anzeigen':'Alle '+L.length+' anzeigen')+'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(al?'M6 15l6-6 6 6':'M6 9l6 6 6-6')+'"/></svg></button>';
   return h+'</div>'}
 function bdDraw(){var c=$('bdCard');if(c)c.outerHTML=bdCard()}
-function vAnalyse(){return ringCard('pos')+bdCard()+ringCard('reg')+ringCard('bra')+winCard()||'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
+function standLine(){var k=function(d){return d.split('.').reverse().join('')},e=CT?[CT.checked,CT.sectorChecked,CT.holdingsChecked].filter(Boolean).sort(function(x,y){return k(x)<k(y)?-1:1})[0]:null,l=[];
+  if(PR.asOf)l.push('Kurse vom '+esc(PR.asOf));if(e)l.push('ETF-Daten (Länder, Branchen, Firmen) vom '+esc(e));return l.length?'<p class="hint" style="text-align:center;margin:4px 0 0">'+l.join('<br>')+'</p>':''}
+function vAnalyse(){var h=anCards();return h?h+standLine():'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
+function anCards(){return ringCard('pos')+bdCard()+ringCard('reg')+ringCard('bra')+winCard()}
 
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
