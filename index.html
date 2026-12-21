@@ -57,7 +57,7 @@ nav button.on{color:#fff;font-weight:700}
 .sech{display:flex;align-items:center;gap:8px;width:100%;font-size:17px;font-weight:700;min-height:40px;text-align:left}.sech svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;flex:none}.sech .l{flex:1}
 .alc{margin-top:12px}.alt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:5px}
 .trk{position:relative;height:10px;border-radius:5px;background:var(--chip)}.trk div{position:absolute;left:0;top:0;bottom:0;border-radius:5px}.trk i{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
-.dhero{background:var(--navy);color:#fff;border-color:transparent}.dhero .dl{font-size:12.5px;color:#B5D4F4}.dbig{font-size:34px;font-weight:700;line-height:1.2}
+.dhero{background:#3C3489;color:#fff;border-color:transparent}.dhero .dl{font-size:12.5px;color:#CECBF6}.dbig{font-size:34px;font-weight:700;line-height:1.2}
 .dtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.dtiles>div{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.dtiles b{font-size:14.5px;white-space:nowrap}
 .chg{stroke:var(--line)}.cht{font-size:10px;fill:var(--soft)}.chq{font-size:14.5px;font-weight:700;fill:var(--ink)}.chtip rect{fill:var(--card);stroke:var(--line)}.chtip rect+rect{stroke:none}
 .chmsg{height:180px;display:grid;place-items:center;color:var(--soft);font-size:14px;text-align:center;padding:0 20px}
@@ -300,7 +300,7 @@ function posRows(list,secK){
 }
 function secHead(k,title,n,v){var o=!!sec()[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+n+' '+title+'</span><span class="num">'+eur0(v)+'</span></button>'}
 function vDepot(){
-  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#10B981':'#F7C1C1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
+  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr(),gc=function(v){return v>=0?'#34D399':'#F7C1C1'};var h='<div class="card dhero"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dtiles"><div><div class="dl">Kursgewinn</div><b class="num" style="color:'+gc(gn)+'">'+(gn>=0?'+':'−')+eur0(Math.abs(gn))+' · '+(gn>=0?'+':'−')+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</b></div><div><div class="dl">Rendite p. a. (IZF)</div><b class="num" style="color:'+gc(ir||0)+'">'+(ir==null?'–':pct(ir*100))+'</b></div></div>';
   h+='</div>';
   [['etfs','ETFs'],['quality','Quality – Compounder'],['sell','Verkaufskandidaten']].forEach(function(x){
     var l=S[x[0]];h+='<div class="card">'+secHead(x[0],x[1],l.length,sum(l,val));
@@ -343,7 +343,7 @@ function vGoals(){
   h+='<div class="card"><h2>Einzelaktien <span class="lbl">Ist → Ziel · fehlt</span></h2>';
   var q=S.quality.slice().sort(function(a,b){return val(b)-val(a)}),zs=0,is=0;
   q.forEach(function(p){var ist=tot?val(p)/tot*100:0,z=p.target||0,miss=Math.max(0,z/100*tot-val(p));zs+=z;is+=ist;
-    h+='<button class="row" data-a="posEdit" data-sec="quality" data-id="'+p.id+'"><span class="l"><div class="t">'+esc(p.name)+'</div><div class="bar"><i style="width:'+Math.min(100,z?ist/z*100:0).toFixed(1)+'%;background:'+(ist>=z?'var(--pos)':'var(--akt)')+'"></i></div></span><span class="r num"><div>'+pct(ist,2)+' → '+pct(z,0)+'</div><div class="'+(miss>0?'':'soft')+'" style="font-size:13px">'+(miss>0?'fehlt '+eur0(miss):'erreicht')+'</div></span></button>'});
+    h+='<button class="row" data-a="posEdit" data-sec="quality" data-id="'+p.id+'"><span class="l"><div class="t">'+esc(p.name)+'</div><div class="bar"><i style="width:'+Math.min(100,z?ist/z*100:0).toFixed(1)+'%;background:'+(ist>=z?'var(--pos)':'var(--etf)')+'"></i></div></span><span class="r num"><div>'+pct(ist,2)+' → '+pct(z,0)+'</div><div class="'+(miss>0?'':'soft')+'" style="font-size:13px">'+(miss>0?'fehlt '+eur0(miss):'erreicht')+'</div></span></button>'});
   h+='<div class="row"><b>Summe</b><b class="num">'+pct(is,2)+' → '+pct(zs,0)+'</b></div></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount});
   h+='<div class="card" id="msCard"><h2>Meilensteine <button class="add" data-a="paEdit">Annahme '+pct(S.pa,1)+' p. a.</button></h2>';
