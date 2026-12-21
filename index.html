@@ -61,6 +61,7 @@ nav button.on{color:var(--acc);font-weight:700}
 .dtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}.dtiles>div{background:rgba(255,255,255,.08);border-radius:10px;padding:8px 10px}.dtiles b{font-size:14.5px;white-space:nowrap}
 .chg{stroke:var(--line)}.cht{font-size:10px;fill:var(--soft)}.chq{font-size:14.5px;font-weight:700;fill:var(--ink)}.chtip rect{fill:var(--card);stroke:var(--line)}.chtip rect+rect{stroke:none}
 .chmsg{height:180px;display:grid;place-items:center;color:var(--soft);font-size:14px;text-align:center;padding:0 20px}
+.rinfo{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--chip)}.rinfo .l{flex:1;min-width:0}.rsw{width:12px;height:12px;border-radius:3px;flex:none}
 .add{font-size:14px;color:var(--acc);font-weight:700;min-height:36px;padding:0 4px}
 input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
 textarea{min-height:120px}
@@ -236,22 +237,35 @@ function gainBars(t){
   h+='<div style="display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:10px"><span><span style="color:var(--etf)">■</span> Eingezahlt</span><span><span style="color:var(--pos)">■</span> Kursgewinn</span><span><span style="color:var(--neg)">▨</span> Kursverlust</span></div></div>';
   return h;
 }
+
+/* ---------- Positionsring (Übersicht) ---------- */
+var RPAL={etfs:['#0C447C','#185FA5','#378ADD','#85B7EB'],akt:['#04342C','#085041','#0F6E56','#1D9E75','#5DCAA5'],kry:['#EF9F27']};
+function ringItems(){var L=[],ai=0;S.etfs.slice().sort(function(a,b){return val(b)-val(a)}).forEach(function(p,i){L.push({n:p.name.replace(/ \(Acc\)$/,''),c:'ETFs',v:val(p),col:RPAL.etfs[i%4]})});
+  S.quality.concat(S.sell).slice().sort(function(a,b){return val(b)-val(a)}).forEach(function(p){L.push({n:p.name,c:'Aktien',v:val(p),col:RPAL.akt[ai++%5]})});
+  var k=T().kryV;if(k>0)L.push({n:'Krypto (KuCoin)',c:'Krypto',v:k,col:RPAL.kry[0]});return L.filter(function(x){return x.v>0})}
+function ringCard(){var L=ringItems(),tot=sum(L,function(x){return x.v})||1;if(!L.length)return '';var si=Math.min(ui.ring||0,L.length-1),cx=150,cy=112,a=-Math.PI/2,h='';
+  var arc=function(R,r,a0,a1){if(a1-a0>=2*Math.PI-1e-6)a1=a0+2*Math.PI-1e-4;var lg=a1-a0>Math.PI?1:0,P=function(q,t){return (cx+q*Math.cos(t)).toFixed(2)+' '+(cy+q*Math.sin(t)).toFixed(2)};return 'M'+P(R,a0)+'A'+R+' '+R+' 0 '+lg+' 1 '+P(R,a1)+'L'+P(r,a1)+'A'+r+' '+r+' 0 '+lg+' 0 '+P(r,a0)+'Z'};
+  L.forEach(function(x,i){var da=x.v/tot*2*Math.PI,sel=i===si;h+='<path data-a="ringSel" data-i="'+i+'" tabindex="0" role="button" aria-label="'+esc(x.n)+' '+pct(x.v/tot*100)+'" d="'+arc(sel?102:96,sel?58:62,a,a+da)+'" fill="'+x.col+'" stroke="var(--card)" stroke-width="1.5" style="cursor:pointer;outline:none"/>';a+=da});
+  var x=L[si],nm=x.n.length>15?x.n.slice(0,14)+'…':x.n;
+  h+='<text x="'+cx+'" y="'+(cy-6)+'" text-anchor="middle" style="font-size:13px;fill:var(--soft)">'+esc(nm)+'</text><text x="'+cx+'" y="'+(cy+20)+'" text-anchor="middle" style="font-size:23px;font-weight:700;fill:var(--ink)">'+pct(x.v/tot*100)+'</text>';
+  return '<div class="card" id="ringCard"><h2>Aufteilung nach Positionen</h2><svg viewBox="0 0 300 224" width="100%" style="max-width:340px;display:block;margin:0 auto" role="img" aria-label="Ringdiagramm aller Positionen, antippen für Details">'+h+'</svg>'
+   +'<div class="rinfo" aria-live="polite" aria-atomic="true"><span class="rsw" style="background:'+x.col+'"></span><span class="l"><b>'+esc(x.n)+'</b><div class="soft" style="font-size:12.5px">'+x.c+'</div></span><b class="num">'+pct(x.v/tot*100)+'</b><span class="num soft" style="width:78px;text-align:right">'+eur0(x.v)+'</span></div><p class="hint" style="text-align:center;margin:6px 0 0">Stück im Ring antippen</p></div>'}
+
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
   var up=diff>=0,col=up?'pos':'neg',g='display:grid;grid-template-columns:22px 1fr auto;align-items:baseline;row-gap:6px';
-  var h='<div class="card">'+(PR.asOf?'<div class="lbl" style="margin-bottom:10px">Kurse aus Scalable vom '+esc(PR.asOf)+'</div>':'');
+  var h='<div class="card">';
   h+='<div class="num" style="'+g+'"><span></span><span class="soft" style="font-size:15px">Eingezahltes Geld</span><span style="font-size:20px;text-align:right">'+eur(t.cost)+'</span>';
   h+='<span class="'+col+'" style="font-size:20px;font-weight:700">'+(up?'+':'−')+'</span><span class="soft" style="font-size:15px">'+(up?'Kursgewinn':'Kursverlust')+' <span class="'+col+'">('+pct(t.cost?Math.abs(diff)/t.cost*100:0)+')</span></span><span class="'+col+'" style="font-size:20px;text-align:right">'+eur(Math.abs(diff))+'</span></div>';
   h+='<div style="border-top:2px solid var(--ink);margin:8px 0 6px"></div>';
   h+='<div class="num" style="'+g+'"><span style="font-size:22px;font-weight:700">=</span><span style="font-size:15px;font-weight:700">Marktwert</span><span style="font-size:27px;font-weight:700;text-align:right">'+eur(t.value)+'</span></div>';
   h+='<div style="border-top:1px solid var(--line);margin:12px 0 2px"></div>'+izfLine();
-  h+='<div style="display:flex;gap:16px;align-items:center;margin-top:12px">'+donut([{v:t.etfV,c:'var(--etf)'},{v:t.aktV,c:'var(--akt)'},{v:t.kryV,c:'var(--kry)'}],96)+'<div style="font-size:14px;line-height:1.9">';
-  [['ETFs',t.etfV,'var(--etf)'],['Aktien',t.aktV,'var(--akt)'],['Krypto',t.kryV,'var(--kry)']].forEach(function(r){h+='<div><span style="color:'+r[2]+'">●</span> '+r[0]+' <b class="num">'+pct(t.value?r[1]/t.value*100:0)+'</b> <span class="soft num">'+eur0(r[1])+'</span></div>'});
-  h+='</div></div></div>';
+  h+='</div>'+ringCard();
   h+=gainBars(t);
   h+='<div class="kpis"><div class="kpi"><span class="lbl">Realisierte Gewinne</span><b class="num '+(all.g+all.l>=0?'pos':'neg')+'">'+sgn(all.g+all.l)+'</b></div><div class="kpi"><span class="lbl">G&V '+yr+'</span><b class="num '+(y.g+y.l>=0?'pos':'neg')+'">'+sgn(y.g+y.l)+'</b></div></div><div style="height:12px"></div>';
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount}),next=ms.find(function(m){return m.amount>t.value});
   if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card" data-a="gotoMs" role="link" tabindex="0" style="cursor:pointer"><h2>Nächster Meilenstein <span class="soft" aria-hidden="true">›</span></h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--acc)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel'+(prev?' · zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):(prev.date?' im '+esc(prev.date):'')):'')+'</div></div>'}
+  if(PR.asOf)h+='<p class="hint" style="text-align:center;margin:4px 0 8px">Kurse aus Scalable Capital vom '+esc(PR.asOf)+'</p>';
   if(!S.sales.length&&!S.etfs.length)h+='<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen und unter Verkäufe deine Verkäufe ein.</p></div>';
   return h;
 }
@@ -461,6 +475,7 @@ var A={
   posEdit:function(b){posForm(b.dataset.sec,S[b.dataset.sec].find(function(x){return x.id===b.dataset.id}))},
   cryNew:function(){cryForm(null)},
   cryEdit:function(b){cryForm(S.crypto.find(function(x){return x.id===b.dataset.id}))},
+  ringSel:function(b){ui.ring=+b.dataset.i;var c=$('ringCard');if(c)c.outerHTML=ringCard()},
   posDetail:function(b){posDetail(b.dataset.sec,b.dataset.id)},
   coinDetail:function(b){coinDetail(b.dataset.k)},
   chTf:function(b){CH.tf=b.dataset.tf;CH.sel=null;CH.data=null;chRender();chLoad()},
@@ -495,7 +510,7 @@ document.addEventListener('change',function(e){
   else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'))offerImport(d);else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
   else if(t.id==='taxNote'){S.taxNote=t.value;persist();toast('Notiz gespeichert')}
 });
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close();else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='gotoMs'){e.preventDefault();A.gotoMs()}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='buyTip'){e.preventDefault();A.buyTip(e.target)}});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close();else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='gotoMs'){e.preventDefault();A.gotoMs()}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='buyTip'){e.preventDefault();A.buyTip(e.target)}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='ringSel'){e.preventDefault();var ii=e.target.dataset.i;A.ringSel(e.target);var n=document.querySelector('[data-a=ringSel][data-i="'+ii+'"]');if(n)n.focus()}});
 
 /* ---------- Import über Link (einmalig) ---------- */
 async function readImport(){
