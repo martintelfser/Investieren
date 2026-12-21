@@ -22,7 +22,7 @@ button{cursor:pointer;border:0;background:none;padding:0}
 header{background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px}
 header h1{margin:0;font-size:20px;font-weight:700}
 header small{opacity:.8;font-size:13px}
-.hwrap{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:12px;flex:none;overflow:hidden;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}.logo img{display:block;width:100%;height:100%}.logo:focus-visible{outline-color:#fff}
+.hwrap{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:12px;flex:none;overflow:hidden;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}.logo img{display:block;width:100%;height:100%}.logo:focus-visible{outline-color:#fff}.ltog{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:6px;font-size:14px;font-weight:700;color:var(--acc)}.ltog .ico{width:18px;height:18px}
 .lrow{padding:8px 0;gap:10px}.lrow.on{font-weight:700}.lrow .r{width:86px;flex:none}
 main{flex:1;overflow-y:auto;padding:12px 16px 24px}
 .wrap{max-width:640px;margin:0 auto}
@@ -262,13 +262,13 @@ var RPAL={etfs:['#3C3489','#534AB7','#7F77DD','#AFA9EC'],akt:['#0C447C','#185FA5
 function ringItems(){var L=[],ai=0;S.etfs.slice().sort(function(a,b){return val(b)-val(a)}).forEach(function(p,i){L.push({n:p.name.replace(/ \(Acc\)$/,''),c:'ETFs',v:val(p),col:RPAL.etfs[i%4]})});
   S.quality.concat(S.sell).slice().sort(function(a,b){return val(b)-val(a)}).forEach(function(p){L.push({n:p.name,c:'Aktien',v:val(p),col:RPAL.akt[ai++%5]})});
   var k=T().kryV;if(k>0)L.push({n:'Krypto (KuCoin)',c:'Krypto',v:k,col:RPAL.kry[0]});return L.filter(function(x){return x.v>0})}
-function ringCard(k){k=k||'pos';var reg=k==='reg',L=reg?regItems():ringItems(),sel_=(ui.ring||{})[k],tot=sum(L,function(x){return x.v})||1;if(!L.length)return '';var si=sel_==null?-1:Math.min(sel_,L.length-1),cx=150,cy=112,a=-Math.PI/2,h='';
+function ringCard(k){k=k||'pos';var RT={pos:['list','Aufteilung nach Positionen'],reg:['world','Aufteilung nach Land'],bra:['grid','Aufteilung nach Branche']}[k],lst=k!=='pos',op=lst&&listOpen(k),L=k==='reg'?regItems():k==='bra'?braItems():ringItems(),sel_=(ui.ring||{})[k],tot=sum(L,function(x){return x.v})||1;if(!L.length)return '';var si=sel_==null?-1:Math.min(sel_,L.length-1),cx=150,cy=112,a=-Math.PI/2,h='';
   var arc=function(R,r,a0,a1){if(a1-a0>=2*Math.PI-1e-6)a1=a0+2*Math.PI-1e-4;var lg=a1-a0>Math.PI?1:0,P=function(q,t){return (cx+q*Math.cos(t)).toFixed(2)+' '+(cy+q*Math.sin(t)).toFixed(2)};return 'M'+P(R,a0)+'A'+R+' '+R+' 0 '+lg+' 1 '+P(R,a1)+'L'+P(r,a1)+'A'+r+' '+r+' 0 '+lg+' 0 '+P(r,a0)+'Z'};
   L.forEach(function(x,i){var da=x.v/tot*2*Math.PI,sel=i===si;h+='<path data-a="ringSel" data-r="'+k+'" data-i="'+i+'" tabindex="0" role="button" aria-label="'+esc(x.n)+' '+pct(x.v/tot*100)+'" d="'+arc(sel?102:96,sel?58:62,a,a+da)+'" fill="'+x.col+'" stroke="var(--card)" stroke-width="1.5" style="cursor:pointer;outline:none"/>';a+=da});
   var x=si>=0?L[si]:null,nm=x?(function(n){n=n.replace(/^iShares (Core )?/,'');return n.length>16?n.slice(0,15)+'…':n})(x.n):'Marktwert';
   h+=(x?'<text x="'+cx+'" y="'+(cy-7)+'" text-anchor="middle" style="font-size:10px;fill:var(--soft)">'+esc(nm)+'</text><text x="'+cx+'" y="'+(cy+13)+'" text-anchor="middle" style="font-size:18px;font-weight:700;fill:var(--ink)">'+pct(x.v/tot*100)+'</text>':'<text x="'+cx+'" y="'+cy+'" text-anchor="middle" dominant-baseline="central" style="font-size:18px;font-weight:700;fill:var(--ink)">'+eur0(tot)+'</text>');
-  return '<div class="card" id="ring_'+k+'">'+(reg?hd('world','Aufteilung nach Land'):hd('list','Aufteilung nach Positionen'))+'<svg viewBox="46 8 208 208" width="100%" style="max-width:360px;display:block;margin:0 auto" role="img" aria-label="Ringdiagramm '+(reg?'der Länder':'aller Positionen')+', antippen für Details">'+h+'</svg>'
-   +(reg?regLegend(L,tot,si):x?'<div class="rinfo" aria-live="polite" aria-atomic="true"><span class="rsw" style="background:'+x.col+'"></span><span class="l"><b>'+esc(x.n)+'</b><div class="soft" style="font-size:12.5px">'+x.c+'</div></span><b class="num">'+pct(x.v/tot*100)+'</b><span class="num soft" style="width:78px;text-align:right">'+eur0(x.v)+'</span></div>':'<div aria-live="polite" aria-atomic="true"></div>')+'</div>'}
+  return '<div class="card" id="ring_'+k+'">'+hd(RT[0],RT[1])+'<svg viewBox="46 8 208 208" width="100%" style="max-width:360px;display:block;margin:0 auto" role="img" aria-label="Ringdiagramm '+({reg:'der Länder',bra:'der Branchen'}[k]||'aller Positionen')+', antippen für Details">'+h+'</svg>'
+   +(x&&!op?'<div class="rinfo" aria-live="polite" aria-atomic="true"><span class="rsw" style="background:'+x.col+'"></span><span class="l"><b>'+esc(x.n)+'</b>'+(x.c?'<div class="soft" style="font-size:12.5px">'+x.c+'</div>':'')+'</span><b class="num">'+pct(x.v/tot*100)+'</b><span class="num soft" style="width:78px;text-align:right">'+eur0(x.v)+'</span></div>':'<div aria-live="polite" aria-atomic="true"></div>')+(lst?ringList(k,L,tot,si,op):'')+'</div>'}
 
 /* ---------- Länder (Analyse) ---------- */
 /* countries.json: ETF-Länderanteile und Firmensitz der Aktien, wird automatisch aktualisiert. Unbekannte Aktien: Land aus der ISIN. */
@@ -282,10 +282,21 @@ function regAll(){var m={},x=0,add=function(c,v){m[c]=(m[c]||0)+v};
 function regItems(){if(!CT)return [];var a=regAll(),n=a.L.length>LCOL.length+1?LCOL.length:a.L.length,R=a.L.slice(0,n).map(function(q,i){q.col=LCOL[i%LCOL.length];return q}),o=a.L.slice(n);
   if(o.length)R.push({n:'Weitere Länder',f:'🌍',v:sum(o,function(q){return q.v}),col:'#98A4B5',sub:o});
   if(a.x>0)R.push({n:'Nicht zugeordnet',f:'❔',v:a.x,col:'#5B6778'});var k=T().kryV;if(k>0)R.push({n:'Krypto',f:'🪙',v:k,col:'#D4537E'});return R}
-function regLegend(L,tot,si){return '<div style="margin-top:8px">'+L.map(function(x,i){
-    return '<button class="row lrow'+(i===si?' on':'')+'" data-a="ringSel" data-r="reg" data-i="'+i+'" aria-pressed="'+(i===si)+'"><span class="rsw" style="background:'+x.col+'"></span><span class="l"><span aria-hidden="true" style="margin-right:7px">'+x.f+'</span>'+x.n+'</span><b class="num">'+pct(x.v/tot*100)+'</b><span class="r num soft">'+eur0(x.v)+'</span></button>'
-    +(x.sub?'<button class="add" data-a="landMore" aria-expanded="'+!!ui.lands+'">'+(ui.lands?'Weitere Länder ausblenden':'Alle '+x.sub.length+' weiteren Länder anzeigen')+'</button>'+(ui.lands?x.sub.map(function(q){return '<div class="row lrow" style="padding-left:22px;font-size:14px"><span class="l"><span aria-hidden="true" style="margin-right:7px">'+q.f+'</span>'+q.n+'</span><span class="num">'+pct(q.v/tot*100,2)+'</span><span class="r num soft">'+eur0(q.v)+'</span></div>'}).join(''):''):'')}).join('')+'</div><p class="hint">Aktien nach Firmensitz, ETFs nach ihren Länderanteilen. Quelle: '+esc(CT.source||'')+', zuletzt geprüft am '+esc(CT.checked||'')+'.</p>'}
-function vAnalyse(){return ringCard('pos')+ringCard('reg')||'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
+var SEK={it:['Technologie','#534AB7'],fin:['Finanzen','#378ADD'],cd:['Konsum (zyklisch)','#E09A2B'],ind:['Industrie','#1D9E75'],com:['Kommunikation','#D85A30'],hea:['Gesundheit','#3BA7B5'],mat:['Rohstoffe','#8C6BD1'],cs:['Basiskonsum','#639922'],en:['Energie','#B8527F'],ut:['Versorger','#98A4B5'],re:['Immobilien','#5B6778']};
+function braItems(){if(!CT||!CT.stockSectors)return [];var m={},x=0;
+  S.etfs.forEach(function(p){var e=CT.etfs[p.isin],w=e&&e.s,t=w?sum(Object.keys(w),function(k){return w[k]}):0;if(!t){x+=val(p);return}Object.keys(w).forEach(function(k){m[k]=(m[k]||0)+val(p)*w[k]/t})});
+  S.quality.concat(S.sell).forEach(function(p){var k=CT.stockSectors[p.isin];if(SEK[k])m[k]=(m[k]||0)+val(p);else x+=val(p)});
+  var R=Object.keys(m).filter(function(k){return SEK[k]&&m[k]>0}).map(function(k){return {n:SEK[k][0],v:m[k],col:SEK[k][1]}}).sort(function(a,b){return b.v-a.v});
+  if(x>0)R.push({n:'Nicht zugeordnet',v:x,col:'#C3CAD4'});var kr=T().kryV;if(kr>0)R.push({n:'Krypto',v:kr,col:'#D4537E'});return R}
+function listOpen(k){if(!ui.lo){try{ui.lo=JSON.parse(localStorage.getItem('investieren.lists'))}catch(e){}if(!ui.lo)ui.lo={}}return !!ui.lo[k]}
+function ringList(k,L,tot,si,op){var w=k==='reg'?'Länder':'Branchen',em=function(f){return f?'<span aria-hidden="true" style="margin-right:7px">'+f+'</span>':''};
+  var h='<button class="ltog" data-a="listTog" data-r="'+k+'" aria-expanded="'+op+'">'+w+(op?' ausblenden':' anzeigen')+'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(op?'M6 15l6-6 6 6':'M6 9l6 6 6-6')+'"/></svg></button>';
+  if(!op)return h;
+  h+='<div>'+L.map(function(x,i){
+    return '<button class="row lrow'+(i===si?' on':'')+'" data-a="ringSel" data-r="'+k+'" data-i="'+i+'" aria-pressed="'+(i===si)+'"><span class="rsw" style="background:'+x.col+'"></span><span class="l">'+em(x.f)+x.n+'</span><b class="num">'+pct(x.v/tot*100)+'</b><span class="r num soft">'+eur0(x.v)+'</span></button>'
+    +(x.sub?'<button class="add" data-a="landMore" aria-expanded="'+!!ui.lands+'">'+(ui.lands?'Weitere Länder ausblenden':'Alle '+x.sub.length+' weiteren Länder anzeigen')+'</button>'+(ui.lands?x.sub.map(function(q){return '<div class="row lrow" style="padding-left:22px;font-size:14px"><span class="l">'+em(q.f)+q.n+'</span><span class="num">'+pct(q.v/tot*100,2)+'</span><span class="r num soft">'+eur0(q.v)+'</span></div>'}).join(''):''):'')}).join('')+'</div>';
+  return h+'<p class="hint">'+(k==='reg'?'Aktien nach Firmensitz, ETFs nach ihren Länderanteilen. Quelle: '+esc(CT.source||'')+', zuletzt geprüft am '+esc(CT.checked||''):'Börsenübliche Einteilung in 11 Branchen (GICS). ETF-Anteile: '+esc(CT.sectorSource||'')+', zuletzt geprüft am '+esc(CT.sectorChecked||''))+'.</p>'}
+function vAnalyse(){return ringCard('pos')+ringCard('reg')+ringCard('bra')||'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
 
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
@@ -328,6 +339,7 @@ donut:['M10 3.2A9 9 0 1 0 20.8 14a1 1 0 0 0-1-1H16a4.1 4.1 0 1 1-5-5V4a.9.9 0 0 
 coins:['M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3z','M9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4','M3 6c0 1.07 1.14 2.06 3 2.6 1.86.54 4.14.54 6 0 1.86-.54 3-1.53 3-2.6 0-1.07-1.14-2.06-3-2.6-1.86-.54-4.14-.54-6 0C4.14 3.94 3 4.93 3 6z','M3 6v10c0 .89.77 1.73 3 2.5','M3 11c0 .89.77 1.73 3 2.5'],
 flag:['M5 5a5 5 0 0 1 7 0 5 5 0 0 0 7 0v9a5 5 0 0 1-7 0 5 5 0 0 0-7 0V5z','M5 21v-7'],
 list:['M13 5h8','M13 9h5','M13 15h8','M13 19h5','M3 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5','M3 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4'],
+grid:['M4 4h6v6H4z','M14 4h6v6h-6z','M4 14h6v6H4z','M14 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'],
 world:['M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0','M3.6 9h16.8','M3.6 15h16.8','M11.5 3a17 17 0 0 0 0 18','M12.5 3a17 17 0 0 1 0 18'],
 factory:['M3 21h18','M5 21V11l5 3v-3l5 3h4v7','M16 14V8h3v6','M17.5 5c0-1.5 2-1 2-2.5','M9 17.5h1','M14 17.5h1'],
 castle:['M5 16V5h3v2h2.5V5h3v2H16V5h3v11','M10 16v-2a2 2 0 0 1 4 0v2','M3 20c1.5-1.3 3-1.3 4.5 0s3 1.3 4.5 0 3-1.3 4.5 0 3 1.3 4.5 0'],
@@ -561,6 +573,7 @@ var A={
   posEdit:function(b){posForm(b.dataset.sec,S[b.dataset.sec].find(function(x){return x.id===b.dataset.id}))},
   cryNew:function(){cryForm(null)},
   cryEdit:function(b){cryForm(S.crypto.find(function(x){return x.id===b.dataset.id}))},
+  listTog:function(b){var k=b.dataset.r;listOpen(k);ui.lo[k]=!ui.lo[k];try{localStorage.setItem('investieren.lists',JSON.stringify(ui.lo))}catch(e){}var c=$('ring_'+k);if(c){c.outerHTML=ringCard(k);var t=document.querySelector('[data-a=listTog][data-r="'+k+'"]');if(t)t.focus({preventScroll:true})}},
   landMore:function(){ui.lands=!ui.lands;var c=$('ring_reg');if(c)c.outerHTML=ringCard('reg')},
   ringSel:function(b){var i=+b.dataset.i,k=b.dataset.r;ui.ring=ui.ring||{};ui.ring[k]=ui.ring[k]===i?null:i;var c=$('ring_'+k);if(c)c.outerHTML=ringCard(k)},
   posDetail:function(b){posDetail(b.dataset.sec,b.dataset.id)},
