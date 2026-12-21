@@ -23,6 +23,7 @@ header{background:var(--brand);color:#fff;padding:calc(10px + env(safe-area-inse
 header h1{margin:0;font-size:20px;font-weight:700}
 header small{opacity:.8;font-size:13px}
 .hwrap{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:12px;flex:none;overflow:hidden;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}.logo img{display:block;width:100%;height:100%}.logo:focus-visible{outline-color:#fff}.ltog{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:6px;font-size:14px;font-weight:700;color:var(--acc)}.ltog .ico{width:18px;height:18px}
+:root{--bd1:light-dark(#534AB7,#7F77DD);--bd2:light-dark(#AFA9EC,#CECBF6)}.bdl{display:flex;gap:16px;font-size:12.5px;color:var(--soft);margin-bottom:4px}.bdl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.bdr{display:grid;grid-template-columns:minmax(0,1fr) 42% 70px;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--line)}.bdl+.bdr{border-top:0}.bdr small{display:block;font-size:12px;font-weight:400;color:var(--soft)}.bdb{position:relative;height:44px;display:flex;align-items:center}.bdv{display:flex;gap:2px;width:100%;height:15px}.bdv i{display:block;border-radius:3px;min-width:3px}.bdb button{position:absolute;top:0;bottom:0}
 .gvr{display:grid;grid-template-columns:minmax(0,1fr) 38% 76px;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 0;min-height:44px;border-top:1px solid var(--line)}.hd+.gvr{border-top:0}.gn{font-size:14px;font-weight:600;line-height:1.25}.gb{position:relative;height:14px}.gb i{position:absolute;top:0;bottom:0;border-radius:3px}.gb em{position:absolute;top:-4px;bottom:-4px;width:1px;background:var(--soft);opacity:.5}.gp{text-align:right;font-size:12px;line-height:1.35;white-space:nowrap}.gp b{font-size:13.5px}
 .lrow{padding:8px 0;gap:10px}.lrow.on{font-weight:700}.lrow .r{width:86px;flex:none}
 main{flex:1;overflow-y:auto;padding:12px 16px 24px}
@@ -302,7 +303,20 @@ function winCard(){var L=[];['quality','sell'].forEach(function(k){S[k].forEach(
   L.sort(function(a,b){return b.g-a.g});var mx=Math.max(0,L[0].g),mn=Math.max(0,-L[L.length-1].g),sp=(mx+mn)||1,z=mn/sp*100;
   return '<div class="card" id="winCard">'+hd('sort','Gewinner und Verlierer')+L.map(function(x){var up=x.g>=0,w=Math.max(Math.abs(x.g)/sp*100,.8),l=up?Math.min(z,100-w):Math.max(0,z-w);
     return '<button class="gvr" data-a="posDetail" data-sec="'+x.k+'" data-id="'+x.p.id+'"><span class="gn">'+esc(x.p.name)+'</span><span class="gb" aria-hidden="true"><em style="left:'+z.toFixed(1)+'%"></em><i style="left:'+l.toFixed(1)+'%;width:'+w.toFixed(1)+'%;background:var(--'+(up?'pos':'neg')+')"></i></span><span class="gp num '+(up?'pos':'neg')+'"><b>'+(up?'+':'−')+pct(Math.abs(x.g))+'</b><br>'+(up?'+':'−')+eur0(Math.abs(x.e))+'</span></button>'}).join('')+'<p class="hint">Kursgewinn deiner Einzelaktien seit dem Kauf, ohne ETFs und Krypto.</p></div>'}
-function vAnalyse(){return ringCard('pos')+ringCard('reg')+ringCard('bra')+winCard()||'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
+/* ---------- Breakdown: Firmen direkt und über ETFs ---------- */
+function bdItems(){var m={},g=function(k,n){return m[k]||(m[k]={k:k,n:n,d:0,e:0})},co=CT.companies||{},sk=CT.stockKeys||{};
+  S.quality.concat(S.sell).forEach(function(p){var k=sk[p.isin]||p.isin||p.name;g(k,co[k]||p.name).d+=val(p)});
+  S.etfs.forEach(function(p){var h=(CT.etfs[p.isin]||{}).h||{};Object.keys(h).forEach(function(k){g(k,co[k]||k).e+=val(p)*h[k]/100})});
+  return Object.keys(m).map(function(k){return m[k]}).filter(function(x){return x.d+x.e>0}).sort(function(a,b){return b.d+b.e-a.d-a.e})}
+function bdCard(){if(!CT||!CT.companies)return '';var L=bdItems(),tot=T().value||1;if(!L.length)return '';var mx=L[0].d+L[0].e,al=!!ui.bdAll,sel=ui.bd||{};
+  var h='<div class="card" id="bdCard">'+hd('zoom','Breakdown')+'<div class="bdl"><span><i style="background:var(--bd1)"></i>direkt</span><span><i style="background:var(--bd2)"></i>über ETFs</span></div>';
+  h+=(al?L:L.slice(0,10)).map(function(x){var part=sel.k===x.k?sel.p:null,v=part==='d'?x.d:part==='e'?x.e:x.d+x.e,wd=x.d/mx*100,we=x.e/mx*100,hit=x.e>0?Math.min(Math.max(wd,12),85):100;
+    var btn=function(p,l,w){var q=p==='d'?x.d:x.e;return '<button data-a="bdSel" data-k="'+esc(x.k)+'" data-p="'+p+'" aria-pressed="'+(part===p)+'" aria-label="'+esc(x.n)+' '+(p==='d'?'direkt':'über ETFs')+' '+pct(q/tot*100,2)+'" style="left:'+l.toFixed(1)+'%;width:'+w.toFixed(1)+'%"></button>'};
+    return '<div class="bdr"><span class="gn">'+esc(x.n)+(part?'<small>'+(part==='d'?'direkt':'über ETFs')+'</small>':'')+'</span><span class="bdb"><span class="bdv">'+(x.d>0?'<i style="width:'+wd.toFixed(1)+'%;background:var(--bd1);opacity:'+(part==='e'?.3:1)+'"></i>':'')+(x.e>0?'<i style="width:'+we.toFixed(1)+'%;background:var(--bd2);opacity:'+(part==='d'?.3:1)+'"></i>':'')+'</span>'+(x.d>0?btn('d',0,hit):'')+(x.e>0?btn('e',x.d>0?hit:0,x.d>0?100-hit:100):'')+'</span><span class="gp num" aria-live="polite"><b>'+pct(v/tot*100,part&&v/tot<.001?2:1)+'</b><br><span class="soft">'+eur0(v)+'</span></span></div>'}).join('');
+  if(L.length>10)h+='<button class="ltog" data-a="bdAll" aria-expanded="'+al+'">'+(al?'Weniger anzeigen':'Alle '+L.length+' anzeigen')+'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(al?'M6 15l6-6 6 6':'M6 9l6 6 6-6')+'"/></svg></button>';
+  return h+'<p class="hint">Anteil am gesamten Depot. Bei ETFs zählen nur die größten Positionen, kleinere Anteile fehlen. Zuletzt geprüft am '+esc(CT.holdingsChecked||'')+'.</p></div>'}
+function bdDraw(){var c=$('bdCard');if(c)c.outerHTML=bdCard()}
+function vAnalyse(){return ringCard('pos')+bdCard()+ringCard('reg')+ringCard('bra')+winCard()||'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
 
 function vHome(){
   var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
@@ -345,6 +359,7 @@ donut:['M10 3.2A9 9 0 1 0 20.8 14a1 1 0 0 0-1-1H16a4.1 4.1 0 1 1-5-5V4a.9.9 0 0 
 coins:['M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3z','M9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4','M3 6c0 1.07 1.14 2.06 3 2.6 1.86.54 4.14.54 6 0 1.86-.54 3-1.53 3-2.6 0-1.07-1.14-2.06-3-2.6-1.86-.54-4.14-.54-6 0C4.14 3.94 3 4.93 3 6z','M3 6v10c0 .89.77 1.73 3 2.5','M3 11c0 .89.77 1.73 3 2.5'],
 flag:['M5 5a5 5 0 0 1 7 0 5 5 0 0 0 7 0v9a5 5 0 0 1-7 0 5 5 0 0 0-7 0V5z','M5 21v-7'],
 list:['M13 5h8','M13 9h5','M13 15h8','M13 19h5','M3 5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5','M3 15a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-4'],
+zoom:['M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0','M7 10h6','M10 7v6','M21 21l-6-6'],
 sort:['M4 6h9','M4 12h7','M4 18h7','M15 15l3 3 3-3','M18 6v12'],
 grid:['M4 4h6v6H4z','M14 4h6v6h-6z','M4 14h6v6H4z','M14 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0'],
 world:['M3 12a9 9 0 1 0 18 0a9 9 0 0 0-18 0','M3.6 9h16.8','M3.6 15h16.8','M11.5 3a17 17 0 0 0 0 18','M12.5 3a17 17 0 0 1 0 18'],
@@ -580,6 +595,8 @@ var A={
   posEdit:function(b){posForm(b.dataset.sec,S[b.dataset.sec].find(function(x){return x.id===b.dataset.id}))},
   cryNew:function(){cryForm(null)},
   cryEdit:function(b){cryForm(S.crypto.find(function(x){return x.id===b.dataset.id}))},
+  bdSel:function(b){var k=b.dataset.k,p=b.dataset.p,o=ui.bd||{};ui.bd=o.k===k&&o.p===p?null:{k:k,p:p};bdDraw();var n=Array.prototype.find.call(document.querySelectorAll('[data-a=bdSel]'),function(x){return x.dataset.k===k&&x.dataset.p===p});if(n)n.focus({preventScroll:true})},
+  bdAll:function(){ui.bdAll=!ui.bdAll;bdDraw()},
   listTog:function(b){var k=b.dataset.r;listOpen(k);ui.lo[k]=!ui.lo[k];try{localStorage.setItem('investieren.lists',JSON.stringify(ui.lo))}catch(e){}var c=$('ring_'+k);if(c){c.outerHTML=ringCard(k);var t=document.querySelector('[data-a=listTog][data-r="'+k+'"]');if(t)t.focus({preventScroll:true})}},
   landMore:function(){ui.lands=!ui.lands;var c=$('ring_reg');if(c)c.outerHTML=ringCard('reg')},
   ringSel:function(b){var i=+b.dataset.i,k=b.dataset.r;ui.ring=ui.ring||{};ui.ring[k]=ui.ring[k]===i?null:i;var c=$('ring_'+k);if(c)c.outerHTML=ringCard(k)},
