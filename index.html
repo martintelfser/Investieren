@@ -84,6 +84,9 @@ h2.hd{display:flex;align-items:center;gap:10px;justify-content:flex-start}h2.hd>
 .add{font-size:14px;color:var(--acc);font-weight:700;min-height:36px;padding:0 4px}
 input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
 textarea{min-height:120px}
+.noteh{display:flex;align-items:center;justify-content:space-between;margin-top:6px;font-size:13px;font-weight:600;color:var(--soft)}
+.noteb{border:0;background:none;width:44px;height:44px;margin-right:-10px;display:inline-flex;align-items:center;justify-content:center;color:var(--soft);cursor:pointer}
+.notet{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:10px 0 4px}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .hint{font-size:13px;color:var(--soft);margin:6px 0 0}
@@ -464,7 +467,7 @@ function vGoals(){
   h+='<div class="card">'+hd('receipt','Steueroptimierung','red')+'<div class="lbl" style="margin-bottom:4px">Aktien mit mindestens 400 € Minus</div>';
   neg.forEach(function(p){h+='<div class="row"><span>'+esc(p.name)+'</span><span class="num neg">'+eur(val(p)-p.cost)+'</span></div>'});
   h+=neg.length?'<div class="row"><b>Verrechenbarer Verlust</b><b class="num neg">'+eur(nl)+'</b></div><p class="hint num">Bei 26 % entspricht das bis zu '+eur(-nl*0.26)+' Steuerersparnis, sofern genug Aktiengewinne da sind.</p>':'<p class="hint">Keine Aktie liegt 400 € oder mehr im Minus.</p>';
-  h+='<label class="f" for="taxNote">Notiz</label><textarea id="taxNote">'+esc(S.taxNote)+'</textarea></div>';
+  h+='<div class="noteh"><span>Notiz</span><button class="noteb" data-a="noteEdit" aria-label="Notiz bearbeiten">'+ic('pencil')+'</button></div><div class="notet">'+(S.taxNote?esc(S.taxNote):'<span class="hint">Noch keine Notiz</span>')+'</div></div>';
   h+='<div class="card" style="position:relative;overflow:hidden">'+hd('upload','Daten-Datei importieren')+'<p class="hint">Für Dateien, die Claude dir schickt (z. B. Kaufdaten). Es wird nur ergänzt, was in der Datei steht.</p><label class="btn block" for="impFile" style="display:flex;align-items:center;justify-content:center">Datei auswählen</label><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none"></div>';
   return h;
 }
@@ -618,6 +621,8 @@ var A={
   chTf:function(b){CH.tf=b.dataset.tf;CH.sel=null;CH.data=null;chRender();chLoad()},
   buyTip:function(b){var i=+b.dataset.i;CH.sel=CH.sel===i?null:i;$('chBox').innerHTML=chSvg();chBind()},
   chClose:function(){close()},
+  noteEdit:function(){sheet('<h3>Notiz bearbeiten</h3><textarea id="fTax" aria-label="Notiz" style="min-height:45vh">'+esc(S.taxNote)+'</textarea><div class="btns"><button class="btn" data-a="chClose">Abbrechen</button><button class="btn pri" data-a="noteSave">Speichern</button></div>')},
+  noteSave:function(){S.taxNote=$('fTax').value.trim();persist();close();render(true);toast('Notiz gespeichert')},
   secToggle:function(b){var o=sec();o[b.dataset.k]=o[b.dataset.k]?0:1;try{localStorage.setItem('investieren.sec',JSON.stringify(o))}catch(e){}render(true)},
   coinToggle:function(b){ui.open[b.dataset.k]=!ui.open[b.dataset.k];render(true)},
   year:function(b){ui.year=b.dataset.y;ui.showAllG=ui.showAllL=false;render(true)},
@@ -645,7 +650,6 @@ document.addEventListener('change',function(e){
   else if(t.id==='cryVal'){S.cryptoValue=numIn(t.value);persist();render(true);toast('Gespeichert')}
   else if(t.id==='mktDate'){S.mktDate=t.value.trim();persist();toast('Gespeichert')}
   else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'))offerImport(d);else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
-  else if(t.id==='taxNote'){S.taxNote=t.value;persist();toast('Notiz gespeichert')}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close();else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='gotoMs'){e.preventDefault();A.gotoMs()}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='buyTip'){e.preventDefault();A.buyTip(e.target)}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='ringSel'){e.preventDefault();var ii=e.target.dataset.i,rr=e.target.dataset.r,tg=e.target.tagName;A.ringSel(e.target);var n=document.querySelector(tg+'[data-a=ringSel][data-r="'+rr+'"][data-i="'+ii+'"]');if(n)n.focus()}});
 
