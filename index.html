@@ -544,8 +544,16 @@ function chRender(){var o=CH,d=o.has?o.val-o.cost:null;
   h+='<div class="btns"><button class="btn" data-a="chClose">Schließen</button>'+(o.kind==='pos'?'<button class="btn pri" data-a="posEdit" data-sec="'+o.sec+'" data-id="'+o.id+'">'+ic('pencil')+' Bearbeiten</button>':'<button class="btn pri" data-a="cryNew">+ Kauf</button>')+'</div>';
   sheet(h);chBind()}
 
-function sheet(html){$('sheetP').innerHTML=html;$('sheet').hidden=false;$('sheetP').scrollTop=0}
-function close(){$('sheet').hidden=true;ED=null}
+/* Zurück-Taste: Ein offenes Fenster (Chart, Formular) bekommt einen Verlaufseintrag, "Zurück" schließt dann nur das Fenster */
+var navSkip=false;history.scrollRestoration='manual';
+if(history.state&&history.state.sheet){navSkip=true;history.back()}
+window.addEventListener('popstate',function(){var open=!$('sheet').hidden;
+  if(navSkip){navSkip=false;if(open)history.pushState({sheet:1},'');return}
+  if(open)close(true)});
+function sheet(html){var was=!$('sheet').hidden;$('sheetP').innerHTML=html;$('sheet').hidden=false;$('sheetP').scrollTop=0;
+  if(!was&&!navSkip)history.pushState({sheet:1},'')}
+function close(viaBack){var was=!$('sheet').hidden;$('sheet').hidden=true;ED=null;CH=null;
+  if(was&&viaBack!==true&&!navSkip){navSkip=true;history.back()}}
 function delBtn(){return '<button class="btn del" data-a="del" id="delB">Löschen</button>'}
 function saleForm(x){
   ED={type:'sale',id:x?x.id:null,catTouched:!!x};
