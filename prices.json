@@ -1,66 +1,66 @@
 {
- "asOf": "21.12.2026",
- "source": "Scalable Capital",
- "prices": {
-  "SE0017486897": {
-   "name": "Atlas Copco B",
-   "price": 15.18
-  },
-  "US46120E6023": {
-   "name": "Intuitive Surgical",
-   "price": 391.925
-  },
-  "US57636Q1040": {
-   "name": "MasterCard A",
-   "price": 614.3
-  },
-  "US92243G1085": {
-   "name": "Vaxcyte",
-   "price": 44.3
-  },
-  "US78392B1070": {
-   "name": "SK Hynix GDR",
-   "price": 846
-  },
-  "FR0000121972": {
-   "name": "Schneider Electric",
-   "price": 232.425
-  },
-  "IE000S9YS762": {
-   "name": "Linde",
-   "price": 463
-  },
-  "NL0010273215": {
-   "name": "ASML",
-   "price": 1298.3
-  },
-  "US02079K3059": {
-   "name": "Alphabet A",
-   "price": 274.025
-  },
-  "US58733R1023": {
-   "name": "MercadoLibre",
-   "price": 1382.8
-  },
-  "US78409V1044": {
-   "name": "S&P Global",
-   "price": 433.8
-  },
-  "US8725401090": {
-   "name": "TJX Companies",
-   "price": 128.78
-  },
-  "IE00B4L5Y983": {
-   "name": "iShares Core MSCI World (Acc)",
-   "price": 130.3225
-  },
-  "IE00B5BMR087": {
-   "name": "iShares Core S&P 500 (Acc)",
-   "price": 739.69
-  },
-  "IE00B5L8K969": {
-   "name": "iShares MSCI Emerging Markets Asia (Acc)",
-   "price": 240.55
+  "asOf": "22.12.2026",
+  "source": "Scalable Capital",
+  "prices": {
+    "SE0017486897": {
+      "name": "Atlas Copco B",
+      "price": 14.995
+    },
+    "US46120E6023": {
+      "name": "Intuitive Surgical",
+      "price": 404.575
+    },
+    "US57636Q1040": {
+      "name": "MasterCard A",
+      "price": 623.1
+    },
+    "US92243G1085": {
+      "name": "Vaxcyte",
+      "price": 44.3
+    },
+    "US78392B1070": {
+      "name": "SK Hynix GDR",
+      "price": 808
+    },
+    "FR0000121972": {
+      "name": "Schneider Electric",
+      "price": 230.925
+    },
+    "IE000S9YS762": {
+      "name": "Linde",
+      "price": 470.8
+    },
+    "NL0010273215": {
+      "name": "ASML",
+      "price": 1247
+    },
+    "US02079K3059": {
+      "name": "Alphabet A",
+      "price": 269.1
+    },
+    "US58733R1023": {
+      "name": "MercadoLibre",
+      "price": 1408.5
+    },
+    "US78409V1044": {
+      "name": "S&P Global",
+      "price": 437.425
+    },
+    "US8725401090": {
+      "name": "TJX Companies",
+      "price": 127.26
+    },
+    "IE00B4L5Y983": {
+      "name": "iShares Core MSCI World (Acc)",
+      "price": 130.175
+    },
+    "IE00B5BMR087": {
+      "name": "iShares Core S&P 500 (Acc)",
+      "price": 737.02
+    },
+    "IE00B5L8K969": {
+      "name": "iShares MSCI Emerging Markets Asia (Acc)",
+      "price": 235.9
+    }
   }
- }
 }
