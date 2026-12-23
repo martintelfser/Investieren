@@ -63,8 +63,8 @@ nav .mc{position:absolute;left:50%;top:-34px;transform:translateX(-50%);width:66
 .sech{display:flex;align-items:center;gap:8px;width:100%;font-size:17px;font-weight:700;min-height:40px;text-align:left}.sech svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;flex:none}.sech .l{flex:1}
 .alc{margin-top:12px}.alt{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:5px}
 .trk{position:relative;height:10px;border-radius:5px;background:var(--chip)}.trk div{position:absolute;left:0;top:0;bottom:0;border-radius:5px}.trk i{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink)}
-.dhead{text-align:center;padding:26px 0 34px}.dhead .dl{font-size:17px;color:var(--soft)}.dbig{font-size:clamp(46px,15vw,64px);font-weight:700;line-height:1.2;letter-spacing:-.02em;white-space:nowrap}
-.dpills{display:flex;justify-content:center;flex-wrap:wrap;gap:10px;margin-top:14px}.dpill{border-radius:24px;padding:9px 15px;font-size:16.5px;font-weight:600;white-space:nowrap;background:var(--chip)}.dpill.up{background:light-dark(#E1F5EE,#083B30);color:light-dark(#0F6E56,#9FE1CB)}.dpill.dn{background:light-dark(#FCEBEB,#4A1616);color:light-dark(#A32D2D,#F7C1C1)}
+.hseg{display:flex;justify-content:center;margin:0 0 -8px}.hseg button{width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--soft)}.hseg span{position:relative;padding:2px 6px}.hseg .on{color:var(--ink);font-weight:700}.hseg .on span::after{content:"";position:absolute;left:50%;bottom:-4px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc)}
+.hleg{display:flex;gap:14px;font-size:12px;color:var(--soft);margin:4px 0 6px}.hleg i{display:inline-block;width:14px;vertical-align:3px;margin-right:4px}
 .chg{stroke:var(--line)}.cht{font-size:10px;fill:var(--soft)}.chq{font-size:14.5px;font-weight:700;fill:var(--ink)}.chtip rect{fill:var(--card);stroke:var(--line)}.chtip rect+rect{stroke:none}
 .chmsg{height:180px;display:grid;place-items:center;color:var(--soft);font-size:14px;text-align:center;padding:0 20px}
 .rinfo{display:flex;align-items:center;gap:10px;margin-top:8px;padding:9px 12px;border-radius:12px;background:var(--chip)}.rinfo .l{flex:1;min-width:0}.rsw{width:12px;height:12px;border-radius:3px;flex:none}
@@ -174,9 +174,17 @@ function blank(){return {v:1,mod:0,sales:[],etfs:[],quality:[],sell:[],crypto:[]
 function fix(d){var b=blank();Object.keys(b).forEach(function(k){if(d[k]==null&&b[k]!==null&&k!=='cryptoValue')d[k]=b[k]});return d}
 var S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 S=fix(S&&typeof S==='object'?S:blank());
-var CLOUD={api:null,state:'aus',timer:null,lastSent:0};
-function persist(){S.mod=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudPush()}
-function cloudPush(){if(!CLOUD.api)return;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(function(){CLOUD.lastSent=S.mod;CLOUD.api.save(JSON.parse(JSON.stringify(S))).then(function(){CLOUD.state='an'},function(){CLOUD.state='fehler'})},700)}
+var CLOUD={api:null,dirty:false,state:'aus',timer:null,lastSent:0};
+function persist(){S.mod=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}CLOUD.dirty=true;cloudPush()}
+/* Firestore erlaubt keine Liste direkt in einer Liste: solche Felder gehen als Text in _j */
+function nested(v,inA){if(Array.isArray(v))return inA||v.some(function(x){return nested(x,true)});if(v&&typeof v==='object')return Object.keys(v).some(function(k){return nested(v[k],false)});return false}
+function pack(o){var r={},j={};o=JSON.parse(JSON.stringify(o));Object.keys(o).forEach(function(k){if(k==='_j')return;if(nested(o[k],false))j[k]=JSON.stringify(o[k]);else r[k]=o[k]});r._j=j;return r}
+function unpack(r){var o={},j=r._j||{};Object.keys(r).forEach(function(k){if(k!=='_j')o[k]=r[k]});Object.keys(j).forEach(function(k){try{o[k]=JSON.parse(j[k])}catch(e){}});return o}
+/* Ohne eigene Einträge nie in die Cloud schreiben: sonst überschreibt ein neues Gerät die Sicherung */
+function empty(o){return !['sales','etfs','quality','sell','crypto'].some(function(k){return (o[k]||[]).length})}
+function cloudPush(wait){if(!CLOUD.api||(empty(S)&&!CLOUD.full))return;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(function(){var m=S.mod;CLOUD.lastSent=m;
+  var bad=function(){CLOUD.state='fehler';if($('sheet').hidden)render(true);cloudPush(30000)};
+  try{CLOUD.api.save(pack(S)).then(function(){if(S.mod===m)CLOUD.dirty=false;CLOUD.state='an';if($('sheet').hidden)render(true)},bad)}catch(e){bad()}},wait||700)}
 
 /* ---------- Berechnungen ---------- */
 function sum(a,f){return a.reduce(function(s,x){return s+(f(x)||0)},0)}
@@ -191,7 +199,7 @@ function cryLive(){var s=0,miss=0;S.crypto.forEach(function(c){var pr=CG[COIN[ti
 function ensureIsin(){var ch=false;['etfs','quality','sell'].forEach(function(k){S[k].forEach(function(p){if(!p.isin&&ISIN[p.name]){p.isin=ISIN[p.name];ch=true}})});if(ch)persist()}
 function loadPrices(){
   fetch('countries.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.etfs&&d.stocks){CT=d;if($('sheet').hidden)render(true)}}).catch(function(){});
-  fetch('prices.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.prices){PR=d;markMilestones();if($('sheet').hidden)render(true)}}).catch(function(){});
+  fetch('prices.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.prices){PR=d;HM={};markMilestones();if($('sheet').hidden)render(true)}}).catch(function(){});
   var ids={};S.crypto.forEach(function(c){var i=COIN[tick(c.coin)];if(i)ids[i]=1});var l=Object.keys(ids);if(!l.length)return;
   var save=function(){try{localStorage.setItem('investieren.cg',JSON.stringify({t:Date.now(),p:CG}))}catch(e){}if($('sheet').hidden)render(true)};
   var bin=function(){var tk={};S.crypto.forEach(function(c){var t=tick(c.coin);if(COIN[t])tk[t]=COIN[t]});var syms=Object.keys(tk).map(function(t){return t+'USDT'}).concat(['EURUSDT']);
@@ -249,7 +257,7 @@ function irr(){
   var ys=cf.map(function(f){return (D(f[0])-D(t0))/864e5/365}),npv=function(r){var s=0;for(var i=0;i<cf.length;i++)s+=cf[i][1]/Math.pow(1+r,ys[i]);return s};
   var lo=-0.95,hi=3;if(npv(lo)*npv(hi)>0)return null;for(var k=0;k<200;k++){var m=(lo+hi)/2;if(npv(m)>0)lo=m;else hi=m}return (lo+hi)/2;
 }
-function markMilestones(){if(!PR.asOf)return;var v=T().value,ch=false;if(S.msBase==null){S.msBase=v;ch=true}S.milestones.forEach(function(m){if(!m.reached&&m.amount>S.msBase&&v>=m.amount){m.reached=today();ch=true}});if(ch)persist()}
+function markMilestones(){if(!PR.asOf||empty(S))return;var v=T().value,ch=false;if(S.msBase==null){S.msBase=v;ch=true}S.milestones.forEach(function(m){if(!m.reached&&m.amount>S.msBase&&v>=m.amount){m.reached=today();ch=true}});if(ch)persist()}
 function izfLine(){var r=irr();if(r==null)return '';var v=r*100;return '<div class="row" style="border:0;padding:6px 0 0"><span class="lbl">'+ic('pct')+' Interner Zinsfuß (IZF) p. a.</span><b class="num '+(v>=0?'pos':'neg')+'" style="white-space:nowrap">'+pct(v,2)+'</b></div>'}
 function gainBars(t){
   var rows=[['ETFs',t.etfC,t.etfV],['Aktien',t.aktC,t.aktV],['Krypto',t.kryC,t.kryV]];
@@ -326,9 +334,81 @@ function standLine(){var k=function(d){return d.split('.').reverse().join('')},e
 function vAnalyse(){var h=anCards();return h?h+standLine():'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
 function anCards(){return ringCard('pos')+bdCard()+ringCard('reg')+ringCard('bra')+winCard()}
 
-function vHome(){
-  var t=T(),diff=t.value-t.cost,all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
-  var up=diff>=0,col=up?'pos':'neg',g='display:grid;grid-template-columns:22px 1fr auto;align-items:baseline;row-gap:6px';
+/* ---------- Depotverlauf ----------
+   S.hist.b: Punkte [Minute, Wert, Einstand] bis zum Übernahmetag d0, ohne die Coins aus S.crypto. Danach rechnet die App selbst
+   aus Stückzahlen (S.led merkt sich spätere Änderungen) und den Kursverläufen in charts/. */
+var HTF=[['1','1T','Heute'],['w','1W','1 Woche'],['m','1M','1 Monat'],['y','1J','1 Jahr'],['3','3J','3 Jahre'],['5','5J','5 Jahre'],['x','MAX','Gesamt']],HM={},HC={},HK={},HE={},HS=null;
+function hIv(tf){return {'1':['1h',170],w:['1h',170],m:['4h',190],y:['1d',368]}[tf]||['1w',270]}
+function ipol(a,t){var n=a.length;if(!n)return null;if(t<=a[0][0])return a[0][1];if(t>=a[n-1][0])return a[n-1][1];var l=0,h=n-1;while(h-l>1){var m=(l+h)>>1;if(a[m][0]<=t)l=m;else h=m}return a[l][1]+(a[h][1]-a[l][1])*(t-a[l][0])/((a[h][0]-a[l][0])||1)}
+function hMin(d){return new Date(d+'T12:00:00').getTime()/6e4}
+function hNeed(tf){ /* true, wenn alles geladen ist; sonst lädt es nach und zeichnet dann neu */
+  var ok=true,again=function(){if(ui.tab==='home'){HM={};histDraw()}},is={};
+  ['etfs','quality','sell'].forEach(function(k){S[k].forEach(function(p){if(p.isin)is[p.isin]=1})});(S.led||[]).forEach(function(l){if(l[1])is[l[1]]=1});
+  Object.keys(is).forEach(function(i){var k=i+'|'+(PR.asOf||'');if(HC[k]!==undefined){if(HC[k]===0)ok=false;return}ok=false;HC[k]=0;
+    fetch('charts/'+i+'.json?d='+encodeURIComponent(PR.asOf||'')).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(d){HC[k]=d||null;again()})});
+  var iv=hIv(tf),B='https://data-api.binance.vision/api/v3/klines?interval='+iv[0]+'&limit='+iv[1]+'&symbol=',old=function(x){return !x||(x.d!==undefined&&Date.now()-x.t>(x.d?36e5:6e4))};
+  var get=function(sym){return fetch(B+sym).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(a){return a.map(function(k){return [k[0]/6e4+(Math.min(k[6],Date.now())-k[0])/6e4,+k[4]]})})};
+  if(S.crypto.length&&old(HE[iv[0]])){var prev=HE[iv[0]];HE[iv[0]]={t:Date.now(),p:get('EURUSDT').then(function(d){HE[iv[0]].d=d},function(){HE[iv[0]].d=prev&&prev.d||null})}}
+  var cs={};var from=Date.now()-({'1':3,w:7,m:31,y:366,'3':1096,'5':1827}[tf]||1e5)*864e5;S.crypto.forEach(function(c){cs[tick(c.coin)]=1});(S.cx||[]).forEach(function(c){if(hMin(c.end)*6e4>from)cs[tick(c.coin)]=1});
+  Object.keys(cs).forEach(function(c){var k=c+'|'+iv[0];if(!old(HK[k])){if(HK[k].d===undefined)ok=false;return}var pr=HK[k];HK[k]={t:Date.now(),d:pr?pr.d:undefined};if(!pr)ok=false;
+    Promise.all([get(c+'USDT'),HE[iv[0]].p]).then(function(r){var eu=HE[iv[0]].d;HK[k].d=eu?r[0].map(function(p){return [p[0],p[1]/ipol(eu,p[0])]}):null},function(){HK[k].d=HK[k].d||null}).then(function(){again()})});
+  return ok}
+function hSer(i,tf){var d=HC[i+'|'+(PR.asOf||'')];if(!d)return null;if(tf==='1'||tf==='w')return d.w;if(tf==='m')return d.m;if(tf==='y')return d.y;var y=d.y||[],y0=y.length?y[0][0]:1e12;return (d.x||[]).filter(function(p){return p[0]<y0}).concat(y)}
+function hCoin(t,tf){var v=0,c=0,iv=hIv(tf)[0],now=Date.now()/6e4;
+  var one=function(x,end){var b=hMin(x.date);if(b-720>t||(end&&hMin(end)<=t))return;var k=HK[tick(x.coin)+'|'+iv],s=k&&k.d,l=x.p!=null?x.p:CG[COIN[tick(x.coin)]],p;
+    if(s&&s.length&&b>=s[0][0]&&x.price>0){var r=ipol(s,b)/x.price;if(r<.4||r>2.5)s=null}
+    if(s&&s.length&&t>=s[0][0]-10080&&(!end||s[s.length-1][0]>=t-20160))p=ipol(s,t);else if(l==null)p=x.price;else p=x.price+(l-x.price)*Math.max(0,Math.min(1,(t-b)/(((end?hMin(end):now)-b)||1)));
+    v+=x.qty*p;c+=x.cost};
+  S.crypto.forEach(function(x){one(x)});(S.cx||[]).forEach(function(x){one(x,x.end)});return [v,c]}
+function histPts(tf){ /* [Minute, Marktwert, Eingezahlt] */
+  if(HM[tf])return HM[tf];
+  var H=S.hist,now=Date.now()/6e4,Tn=T(),pos=[],L=S.led||[],g=[],days={w:7,m:31,y:365.25,'3':1095.75,'5':1826.25}[tf];
+  ['etfs','quality','sell'].forEach(function(k){S[k].forEach(function(p){pos.push({i:p.isin,q:p.qty,c:p.cost,v:val(p)})})});
+  L.forEach(function(l){if(l[1]&&!pos.some(function(p){return p.i===l[1]}))pos.push({i:l[1],q:0,c:0,v:0})});
+  pos.forEach(function(p){p.s=p.i?hSer(p.i,tf):null;if(p.s&&p.s.length>g.length)g=p.s});
+  var out=H.b.map(function(p){var c=hCoin(p[0],tf);return [p[0],p[1]+c[0],p[2]+c[1]]}),C0=sum(pos,function(p){return p.c});
+  g.forEach(function(x){var t=x[0];if(t<=H.d0||t>=now)return;var v=0,c=C0;
+    L.forEach(function(l){if(l[0]>t)c-=l[3]});
+    pos.forEach(function(p){var q=p.q;L.forEach(function(l){if(l[0]>t&&l[1]===p.i)q-=l[2]});if(!p.s||!p.s.length){v+=p.v;return}if(q)v+=q*ipol(p.s,t)});
+    var k=hCoin(t,tf);out.push([t,v+k[0],c+k[1]])});
+  var last=out[out.length-1][0],end=Math.round(now);
+  if(tf==='1'){var d=new Date(last*6e4),m0=new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/6e4,i=out.length-1;while(i>0&&out[i][0]>=m0)i--;out=out.slice(i);if(end-last>720)end=last+1}
+  else if(days){var lim=now-days*1440,j=0;while(j<out.length-2&&out[j+1][0]<=lim)j++;out=out.slice(j)}
+  out.push([Math.max(end,last+1),Tn.value,Tn.cost]);return HM[tf]=out}
+function histGain(P){var a=P[0],z=P[P.length-1],R=0,ev=[];
+  S.sales.forEach(function(x){if(x.amt!=null&&x.date){var t=hMin(x.date);if(t>a[0]&&t<=z[0]+720){R+=x.amt;ev.push([t,x.amt])}}});ev.sort(function(p,q){return p[0]-q[0]});
+  /* Rendite auf das im Schnitt eingesetzte Kapital (Startwert plus zeitgewichtete Zu- und Abflüsse) */
+  var g=(z[1]-z[2])-(a[1]-a[2])+R,cap=0,r=0,k=0;for(var i=1;i<P.length;i++){while(k<ev.length&&ev[k][0]<=P[i-1][0])r+=ev[k++][1];cap+=(P[i-1][2]-a[2]-r)*(P[i][0]-P[i-1][0])}
+  cap=a[1]+cap/((z[0]-a[0])||1);return {g:g,p:cap>0?g/cap*100:null}}
+function hFmt(m,tf){var d=new Date(m*6e4),p=function(n){return (n<10?'0':'')+n},day=p(d.getDate())+'.'+p(d.getMonth()+1)+'.',h=p(d.getHours())+':'+p(d.getMinutes());return tf==='1'?h:tf==='w'||tf==='m'?day+' '+h:day+d.getFullYear()}
+function histCard(){return '<div class="card" id="histC">'+histIn()+'</div>'}
+function histDraw(){var c=$('histC');if(c)c.innerHTML=histIn()}
+function histIn(){
+  var tf=ui.hv||'y',t=T(),h=hd('chart','Depotverlauf');
+  if(!S.hist)return h+'<div class="big num" style="font-size:24px">'+eur0(t.value)+'</div><p class="hint">Der Verlauf erscheint, sobald du unter Ziele bei „Daten-Datei importieren“ die Verlaufsdatei geöffnet hast.</p>';
+  var ok=PR.asOf&&hNeed(tf),seg='<div class="hseg" role="group" aria-label="Zeitraum">'+HTF.map(function(x){return '<button class="'+(x[0]===tf?'on':'')+'" data-a="hTf" data-tf="'+x[0]+'" aria-pressed="'+(x[0]===tf)+'" aria-label="'+x[2]+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>',top=function(r){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="num" style="font-size:24px">'+eur0(t.value)+'</b>'+r+'</div><div class="hleg"><span><i style="border-top:2.5px solid var(--acc)"></i>Marktwert</span><span><i style="border-top:2px dotted var(--soft)"></i>Eingezahlt</span></div>'};
+  if(!ok){HS=null;return h+top('')+'<div class="chmsg" style="height:auto;aspect-ratio:340/200">Verlauf wird geladen …</div>'+seg}
+  var P=histPts(tf),G=histGain(P),sg=G.g>=0?'+':'−';
+  h+=top('<b class="num '+(G.g>=0?'pos':'neg')+'" style="font-size:13.5px;white-space:nowrap">'+sg+eur0(Math.abs(G.g))+(G.p==null?'':' · '+sg+pct(Math.abs(G.p)))+'</b>');
+  var W=340,H=200,X1=W-44,Tp=26,B=H-22,t0=P[0][0],t1=P[P.length-1][0],lo=1e12,hi=-1e12,one=tf==='1';
+  P.forEach(function(p){lo=Math.min(lo,p[1],one?p[1]:p[2]);hi=Math.max(hi,p[1],one?p[1]:p[2])});var pd=(hi-lo)*.07||hi*.01||1;lo=Math.max(0,lo-pd);hi+=pd;
+  var X=function(m){return 2+(m-t0)/((t1-t0)||1)*(X1-2)},Y=function(v){return Tp+(hi-v)/(hi-lo)*(B-Tp)},s='',f=(hi-lo)/3<900?1:0;
+  for(var i=1;i<=2;i++){var v=lo+(hi-lo)*i/3;s+='<line x1="2" x2="'+X1+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="chg"/><text x="'+(X1+6)+'" y="'+(Y(v)+4).toFixed(1)+'" class="cht">'+(v/1000).toLocaleString('de-DE',{minimumFractionDigits:f,maximumFractionDigits:f})+' T</text>'}
+  [.14,.5,.86].forEach(function(q){var m=t0+(t1-t0)*q,d=new Date(m*6e4);s+='<text x="'+X(m).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle" class="cht">'+(one?hFmt(m,'1'):tf==='w'||tf==='m'?hFmt(m,'w').slice(0,6):MON[d.getMonth()].slice(0,3)+' '+d.getFullYear())+'</text>'});
+  if(!one){var q='';P.forEach(function(p,i){q+=(i?'H'+X(p[0]).toFixed(1)+'V':'M'+X(p[0]).toFixed(1)+' ')+Y(p[2]).toFixed(1)});s+='<path d="'+q+'" fill="none" stroke="var(--soft)" stroke-width="1.6" stroke-dasharray="2 3"/>'}
+  s+='<polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" points="'+P.map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ')+'"/><circle cx="'+X1+'" cy="'+Y(t.value).toFixed(1)+'" r="4" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/><g id="hX" style="pointer-events:none"></g>';
+  HS={P:P,X:X,Y:Y,W:W,X1:X1,Tp:Tp,B:B,tf:tf};
+  return h+'<svg id="hSv" viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;touch-action:pan-y;-webkit-user-select:none;user-select:none" role="img" aria-label="Depotverlauf '+HTF.find(function(x){return x[0]===tf})[2]+': von '+eur0(P[0][1])+' auf '+eur0(t.value)+'">'+s+'</svg>'+seg}
+function histScrub(e){var o=HS,sv=$('hSv');if(!o||!sv)return;var r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*o.W,b=o.P[0],d=1e9;o.P.forEach(function(p){var q=Math.abs(o.X(p[0])-x);if(q<d){d=q;b=p}});
+  var px=o.X(b[0]),py=o.Y(b[1]),v=eur0(b[1]),tx=o.tf==='1'?hFmt(b[0],'w'):hFmt(b[0],o.tf),w=(v.length+tx.length)*6.1+30,bx=Math.max(0,Math.min(o.W-w,px-w/2));
+  $('hX').innerHTML='<line x1="'+px.toFixed(1)+'" x2="'+px.toFixed(1)+'" y1="'+o.Tp+'" y2="'+o.B+'" stroke="var(--ink)" stroke-opacity=".35" stroke-dasharray="3 3"/><circle cx="'+px.toFixed(1)+'" cy="'+py.toFixed(1)+'" r="5" fill="var(--acc)" stroke="var(--card)" stroke-width="2"/><rect x="'+bx.toFixed(1)+'" y="1" width="'+w.toFixed(0)+'" height="22" rx="11" fill="var(--ink)"/><text x="'+(bx+w/2).toFixed(1)+'" y="16" text-anchor="middle" style="font-size:11.5px;fill:var(--card)"><tspan style="font-weight:700">'+v+'</tspan>  ·  '+tx+'</text>'}
+(function(){var dn=false,on=function(e){return e.target.closest&&e.target.closest('#hSv')};
+  document.addEventListener('pointerdown',function(e){if(on(e)){dn=true;histScrub(e)}});
+  document.addEventListener('pointermove',function(e){if(on(e)&&(dn||e.pointerType==='mouse'))histScrub(e);else if(!dn&&HS&&$('hX')&&e.pointerType==='mouse'&&$('hX').firstChild)$('hX').innerHTML=''});
+  ['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){dn=false})})})();
+
+function depotBox(t){
+  var diff=t.value-t.cost,up=diff>=0,col=up?'pos':'neg',g='display:grid;grid-template-columns:22px 1fr auto;align-items:baseline;row-gap:6px';
   var h='<div class="card">'+hd('wallet','Mein Depot')+'';
   h+='<div class="num" style="'+g+'"><span></span><span class="soft" style="font-size:15px">Eingezahltes Geld</span><span style="font-size:20px;text-align:right">'+eur(t.cost)+'</span>';
   h+='<span class="'+col+'" style="font-size:20px;font-weight:700">'+(up?'+':'−')+'</span><span class="soft" style="font-size:15px">'+(up?'Kursgewinn':'Kursverlust')+' <span class="'+col+'">('+pct(t.cost?Math.abs(diff)/t.cost*100:0)+')</span></span><span class="'+col+'" style="font-size:20px;text-align:right">'+eur(Math.abs(diff))+'</span></div>';
@@ -336,6 +416,11 @@ function vHome(){
   h+='<div class="num" style="'+g+'"><span style="font-size:22px;font-weight:700">=</span><span style="font-size:15px;font-weight:700">Marktwert</span><span style="font-size:27px;font-weight:700;text-align:right">'+eur(t.value)+'</span></div>';
   h+='<div style="border-top:1px solid var(--line);margin:12px 0 2px"></div>'+izfLine();
   h+='</div>';
+  return h;
+}
+function vHome(){
+  var t=T(),all=gv(''),yr=String(new Date().getFullYear()),y=gv(yr);
+  var h=histCard();
   h+=gainBars(t);
   var ms=S.milestones.slice().sort(function(a,b){return a.amount-b.amount}),next=ms.find(function(m){return m.amount>t.value});
   if(next){var prev=ms.filter(function(m){return m.amount<=t.value}).pop();h+='<div class="card" data-a="gotoMs" role="link" tabindex="0" style="cursor:pointer"><h2 class="hd">'+itl('flag')+'<span>Nächster Meilenstein</span> <span class="soft" aria-hidden="true">›</span></h2><div class="row" style="border:0;padding:0"><b class="num">'+eur0(next.amount)+'</b><span class="soft">geschätzt '+esc(next.date)+'</span></div><div class="bar"><i style="width:'+Math.min(100,t.value/next.amount*100).toFixed(1)+'%;background:var(--etf)"></i></div><div class="hint num">Noch '+eur0(next.amount-t.value)+' bis zum Ziel</div>'+(prev?'<div class="hint num" style="margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+ic('trophy','gold')+' Zuletzt erreicht: '+eur0(prev.amount)+(prev.reached?' am '+dDE(prev.reached):(prev.date?' im '+esc(prev.date):''))+'</div>':'')+'</div>'}
@@ -414,7 +499,7 @@ function posRows(list,secK){
 }
 function secHead(k,title,n,v){var o=!!sec()[k],SI={etfs:['world','v'],quality:['castle','b'],sell:['tag','b'],crypto:['btc','r']}[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'">'+itl(SI[0],SI[1])+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+n+' '+title+'</span><span class="num">'+eur0(v)+'</span></button>'}
 function vDepot(){
-  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var gn=t.value-t.cost,ir=irr();var gs=gn>=0?'+':'−';var h='<div class="dhead"><div class="dl">Marktwert Depot</div><div class="dbig num">'+eur0(t.value)+'</div><div class="dpills"><span class="dpill num '+(gn>=0?'up':'dn')+'" aria-label="Kursgewinn">'+gs+eur0(Math.abs(gn))+' · '+gs+pct(Math.abs(t.cost?gn/t.cost*100:0))+'</span><span class="dpill num">IZF '+(ir==null?'–':pct(ir*100))+'</span></div></div>';
+  var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var h=depotBox(t);
   [['etfs','ETFs'],['quality','Quality – Compounder'],['sell','Verkaufskandidaten']].forEach(function(x){
     var l=S[x[0]];h+='<div class="card">'+secHead(x[0],x[1],l.length,sum(l,val));
     if(sec()[x[0]])h+=posRows(l,x[0])+'<button class="add" data-a="posNew" data-sec="'+x[0]+'">+ Position hinzufügen</button>';
@@ -474,10 +559,11 @@ function vGoals(){
 
 /* ---------- Rendern ---------- */
 function render(keep){
+  HM={};
   var v=document.querySelector('main'),st=v.scrollTop;
   var tt=TABS.find(function(x){return x[0]===ui.tab});
   $('hTitle').textContent=tt[1];
-  $('hSub').innerHTML=ic(CLOUD.state==='an'?'cloudok':'cloud')+' '+esc(CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':CLOUD.api?'Verbinde mit '+(CLOUD.email||'Konto')+' …':'Nur auf diesem Gerät · tippen zum Sichern');$('hSub').style.cursor=(CLOUD.state==='an'||CLOUD.api)?'':'pointer';$('hSub').onclick=(CLOUD.state==='an'||CLOUD.api)?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
+  $('hSub').innerHTML=ic(CLOUD.state==='an'&&!CLOUD.dirty?'cloudok':'cloud')+' '+esc(CLOUD.state==='an'&&CLOUD.dirty?'Wird gesichert …':CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':CLOUD.api?'Verbinde mit '+(CLOUD.email||'Konto')+' …':'Nur auf diesem Gerät · tippen zum Sichern');$('hSub').style.cursor=(CLOUD.state==='an'||CLOUD.api)?'':'pointer';$('hSub').onclick=(CLOUD.state==='an'||CLOUD.api)?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
   $('view').innerHTML={home:vHome,analyse:vAnalyse,sales:vSales,depot:vDepot,gv:vGv,goals:vGoals}[ui.tab]();
   $('nav').innerHTML=TABS.filter(function(x){return x[0]!=='home'}).map(function(x){return '<button data-a="tab" data-t="'+x[0]+'" class="'+(ui.tab===x[0]?'on':'')+(x[0]==='depot'?' mid':'')+'"'+(ui.tab===x[0]?' aria-current="page"':'')+'>'+(x[0]==='depot'?'<span class="mc">':'')+'<svg viewBox="0 0 24 24" aria-hidden="true">'+x[2]+'</svg>'+(x[0]==='depot'?'</span>':'')+x[1]+'</button>'}).join('');
   v.scrollTop=keep?st:0;
@@ -585,7 +671,7 @@ function simpleForm(type,title,fields,obj){
 function save(){
   var e=ED,v=function(i){var x=$(i);return x?x.value.trim():''};
   if(e.type==='sale'){var name=v('fName');if(!name)return toast('Bitte ein Wertpapier eingeben');var o={date:v('fDate')||today(),name:name,amt:numIn(v('fAmt')),note:v('fNote'),cat:v('fCat')};upsert(S.sales,e.id,o)}
-  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
+  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;led(oldP?oldP.isin:'',oldP?-oldP.qty:0,-oldC);led(p.isin,p.qty,cost);upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
   else if(e.type==='cry'){var c=v('fName'),q=numIn(v('fQty')),k=numIn(v('fCost'));if(!c||q==null||k==null)return toast('Coin, Anzahl und Ausgaben ausfüllen');var pr=numIn(v('fPrice'));upsert(S.crypto,e.id,{coin:c,qty:q,cost:k,price:pr!=null?pr:(q?k/q:0),date:v('fDate'),note:v('fNote')})}
   else if(e.type==='ms'){var a=numIn(v('fA'));if(a==null)return toast('Bitte einen Betrag eingeben');var o={amount:a,date:v('fD')};if($('fR'))o.reached=v('fR')||null;upsert(S.milestones,e.id,o)}
   else if(e.type==='tg'){var tn=v('fA'),tz=numIn(v('fD'));if(!tn||tz==null)return toast('Name und Zielkurs ausfüllen');upsert(S.targets,e.id,{name:tn,target:tz})}
@@ -594,11 +680,12 @@ function save(){
   persist();close();render(true);toast('Gespeichert');
 }
 function addFlow(a){if(!S.irrFlows||Math.abs(a)<0.005)return;S.irrFlows.push([today(),Math.round(a*100)/100])}
+function led(isin,q,c){if(!S.hist||(!q&&!c))return;(S.led=S.led||[]).push([Math.round(Date.now()/6e4),isin||'',q,c])}
 function upsert(arr,id,o){if(id){var x=arr.find(function(y){return y.id===id});Object.assign(x,o)}else{o.id=uid();arr.push(o)}}
 function listOf(e){return {sale:S.sales,pos:e.sec&&S[e.sec],cry:S.crypto,ms:S.milestones,tg:S.targets}[e.type]}
 function del(){
   var b=$('delB');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';return}
-  var arr=listOf(ED),i=arr.findIndex(function(y){return y.id===ED.id});if(i>-1){if(ED.type==='pos')addFlow(arr[i].cost);arr.splice(i,1)}persist();close();render(true);toast('Gelöscht');
+  var arr=listOf(ED),i=arr.findIndex(function(y){return y.id===ED.id});if(i>-1){if(ED.type==='pos'){addFlow(arr[i].cost);led(arr[i].isin,-arr[i].qty,-arr[i].cost)}else if(ED.type==='cry'&&S.hist){var cd=arr[i],cp=CG[COIN[tick(cd.coin)]];(S.cx=S.cx||[]).push({coin:cd.coin,qty:cd.qty,cost:cd.cost,price:cd.price,date:cd.date,end:today(),p:cp!=null?cp:cd.price})}arr.splice(i,1)}persist();close();render(true);toast('Gelöscht');
 }
 
 /* ---------- Ereignisse ---------- */
@@ -633,6 +720,7 @@ var A={
   tgEdit:function(b){var x=S.targets.find(function(y){return y.id===b.dataset.id});simpleForm('tg','Kursziel',[['fA','Wertpapier',x.name],['fD','Ziel bei (€)',numOut(x.target),1]],x)},
   allocEdit:function(b){simpleForm('alloc','Ziel-Anteil',[['fA','Ziel in %',numOut(S.alloc[b.dataset.k]),1]],null);ED.key=b.dataset.k},
   paEdit:function(){simpleForm('pa','Annahme Rendite p. a.',[['fA','Prozent pro Jahr',numOut(S.pa),1]],null)},
+  hTf:function(b){ui.hv=b.dataset.tf;histDraw();var n=document.querySelector('[data-a=hTf].on');if(n)n.focus({preventScroll:true})},
   save:save,del:del
 };
 document.addEventListener('click',function(e){
@@ -649,7 +737,7 @@ document.addEventListener('change',function(e){
   if(t.id==='fCat'&&ED)ED.catTouched=true;
   else if(t.id==='cryVal'){S.cryptoValue=numIn(t.value);persist();render(true);toast('Gespeichert')}
   else if(t.id==='mktDate'){S.mktDate=t.value.trim();persist();toast('Gespeichert')}
-  else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'))offerImport(d);else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
+  else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'||d.type==='hist'))offerImport(d);else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close();else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='gotoMs'){e.preventDefault();A.gotoMs()}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='buyTip'){e.preventDefault();A.buyTip(e.target)}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='ringSel'){e.preventDefault();var ii=e.target.dataset.i,rr=e.target.dataset.r,tg=e.target.tagName;A.ringSel(e.target);var n=document.querySelector(tg+'[data-a=ringSel][data-r="'+rr+'"][data-i="'+ii+'"]');if(n)n.focus()}});
 
@@ -665,6 +753,7 @@ async function readImport(){
 }
 function offerImport(d){
   if(!d)return;
+  if(d.type==='hist'){if(!d.b||d.b.length<2){toast('Datei nicht erkannt – nichts geändert');return}S.hist={v:1,d0:d.d0,b:d.b};S.led=[];S.cx=d.cx||[];HM={};persist();ui.tab='home';render();toast('Depotverlauf übernommen');return}
   if(d.type==='tx'){S.tx=d.tx||{};persist();render(true);toast('Kaufdaten übernommen');return}
   if(d.type!=='irr'&&!(d.sales||[]).length&&!(d.etfs||[]).length&&!(d.quality||[]).length){toast('Import-Link enthält keine Daten – nichts geändert');return}
   if(d.type==='irr'){S.irrFlows=d.flows;S.irrSince=d.since;persist();render(true);toast('IZF-Daten übernommen');return}
@@ -682,10 +771,10 @@ readImport().then(function(d){pendingImport=d;return window.FB}).then(function(a
   CLOUD.api=api;CLOUD.email=api.email;
   var first=true;
   api.watch(function(snap){
-    var r=snap.exists()?snap.data():null;
-    if(r&&(r.mod||0)>(S.mod||0)&&r.mod!==CLOUD.lastSent){S=fix(r);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
-    else if(first&&(!r||(S.mod||0)>(r.mod||0))&&S.mod)cloudPush();
-    if(!snap.metadata.fromCache){if(CLOUD.state!=='an'){CLOUD.state='an';if($('sheet').hidden)render(true)}}
+    var r=snap.exists()?unpack(snap.data()):null;
+    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    else if(first&&(!r||(S.mod||0)>(r.mod||0))&&S.mod){CLOUD.dirty=true;cloudPush()}
+    if(!snap.metadata.fromCache){CLOUD.full=true;if(CLOUD.state!=='an'&&CLOUD.state!=='fehler'){CLOUD.state='an';if($('sheet').hidden)render(true)}}
     if(first){first=false;offerImport(pendingImport)}
     if(!CLOUD.priced){CLOUD.priced=true;ensureIsin();loadPrices()}
     if($('sheet').hidden)render(true);
