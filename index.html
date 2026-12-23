@@ -511,7 +511,7 @@ function vDepot(){
     h+=colHead();
     Object.keys(g).sort(function(a,b){var va=cv(a),vb=cv(b);return (vb!=null?vb:sum(g[b],function(x){return x.cost}))-(va!=null?va:sum(g[a],function(x){return x.cost}))}).forEach(function(k){
       var l=g[k],q=sum(l,function(x){return x.qty}),c=sum(l,function(x){return x.cost}),v=cv(k),open=ui.open[k];
-      h+=prow('coinDetail','data-k="'+esc(k)+'"',k,numOut(q)+' · '+l.length+' Kauf'+(l.length>1?'e':''),v==null?null:v-c,c,v==null?c:v,RCOL.crypto);
+      h+=prow('coinDetail','data-k="'+esc(k)+'"',k,numOut(q)+' · '+(function(n){return n+' Kauf'+(n===1?'':'e')})(l.filter(function(x){return x.cost>0}).length),v==null?null:v-c,c,v==null?c:v,RCOL.crypto);
       if(false)l.forEach(function(x){h+='<button class="row" style="padding-left:14px" data-a="cryEdit" data-id="'+x.id+'"><span class="l"><div class="s num">'+dDE(x.date)+' · '+numOut(x.qty)+' zu '+eur(x.price)+'</div>'+(x.note?'<div class="s">'+esc(x.note)+'</div>':'')+'</span><span class="r num">'+eur(x.cost)+'</span></button>'});
     });
     h+='<button class="add" data-a="cryNew">+ Krypto-Kauf hinzufügen</button>'+(function(){var n=live?(cryLive().miss?cryLive().miss+' Käufe ohne Kurs, mit Einstand gerechnet.':''):'Live-Kurse nicht erreichbar.';return n?'<p class="hint">'+n+'</p>':''})();
@@ -608,7 +608,7 @@ function chSvg(){var o=CH,pts=chPts();if(!o.data)return '<div class="chmsg">Kurs
   bs.forEach(function(b,i){var x=X(new Date(b.d).getTime()),y=Y(b.p),sel=o.sel===i;s+='<circle data-a="buyTip" data-i="'+i+'" tabindex="0" role="button" aria-label="Kauf am '+dDE(b.d)+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(sel?7.5:5)+'" fill="#1D9E75" stroke="var(--card)" stroke-width="2" style="cursor:pointer"/><circle data-a="buyTip" data-i="'+i+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="14" fill="transparent" style="cursor:pointer"/>'});
   if(o.sel!=null&&bs[o.sel]){var b=bs[o.sel],x=X(new Date(b.d).getTime()),y=Y(b.p),d=(last/b.p-1)*100,w=132,h=50,right=x<R-w-16,bx=right?x+12:x-w-12,by=Math.min(Math.max(y-h/2,2),Bm-h),pc=(d>=0?'+':'−')+pct(Math.abs(d),1);
     s+='<g class="chtip"><rect x="'+bx.toFixed(1)+'" y="'+by.toFixed(1)+'" width="'+w+'" height="'+h+'" rx="10"/><rect x="'+bx.toFixed(1)+'" y="'+(by+8).toFixed(1)+'" width="3" height="'+(h-16)+'" rx="1.5" style="fill:#1D9E75;stroke:none"/><text x="'+(bx+12).toFixed(1)+'" y="'+(by+20).toFixed(1)+'" class="chq">'+numOut(b.q)+' × '+eur(b.p)+'</text><text x="'+(bx+12).toFixed(1)+'" y="'+(by+39).toFixed(1)+'" class="cht">'+dDE(b.d)+'</text><text x="'+(bx+w-10).toFixed(1)+'" y="'+(by+39).toFixed(1)+'" text-anchor="end" class="'+(d>=0?'pos':'neg')+'" style="font-size:11px;font-weight:700;fill:currentColor">'+pc+'</text></g>'}
-  var hid=o.buys.length-bs.length;
+  var hid=o.buys.filter(function(b){return b.p>0}).length-bs.length;
   s+='<g id="chX" style="pointer-events:none"></g>';
   return '<svg id="chSv" viewBox="0 0 '+W+' '+H+'" width="100%" style="touch-action:pan-y;-webkit-user-select:none;user-select:none" role="img" aria-label="Kursverlauf '+esc(o.name)+' mit '+bs.length+' Käufen">'+s+'</svg>'+(function(){var n=[(bs.length?'':'Keine Käufe in diesem Zeitraum.'),(hid>0&&o.tf!=='x'&&bs.length?hid+(hid===1?' weiterer Kauf':' weitere Käufe')+' bei MAX.':''),(o.data&&o.data.short?'Voller Verlauf gerade nicht erreichbar, gezeigt wird 1 Jahr.':'')].filter(Boolean).join(' ');return n?'<p class="hint" style="margin:2px 0 0">'+n+'</p>':''})()}
 
@@ -629,7 +629,7 @@ function chRender(){var o=CH,d=o.has?o.val-o.cost:null;
   var h='<h3 style="margin-bottom:2px">'+esc(o.name.replace(/ \(Acc\)$/,''))+'</h3><div class="hint" style="margin:0 0 8px">'+numOut(o.qty)+' Stk · Wert <b class="num">'+eur0(o.val)+'</b>'+(d!=null?' · <b class="num '+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'−')+eur0(Math.abs(d))+'</b>':'')+'</div>';
   h+='<div class="chips" role="group" aria-label="Zeitraum">'+TFS.map(function(t){return '<button class="chip'+(o.tf===t[0]?' on':'')+'" data-a="chTf" data-tf="'+t[0]+'" aria-pressed="'+(o.tf===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
   h+='<div id="chBox">'+chSvg()+'</div>';
-  if(o.kind==='coin'){h+='<div class="lbl" style="margin:14px 0 4px">Käufe</div>';o.buys.slice().sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(b){h+='<button class="row" data-a="cryEdit" data-id="'+b.id+'"><span class="l"><div class="s num" style="color:var(--ink)">'+dDE(b.d)+' · '+numOut(b.q)+' zu '+eur(b.p)+'</div></span><span class="r num">'+eur(b.q*b.p)+'</span></button>'})}
+  if(o.kind==='coin'){h+='<div class="lbl" style="margin:14px 0 4px">Käufe</div>';o.buys.slice().sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(b){h+='<button class="row" data-a="cryEdit" data-id="'+b.id+'"><span class="l"><div class="s num" style="color:var(--ink)">'+dDE(b.d)+' · '+numOut(b.q)+(b.p>0?' zu '+eur(b.p):' Staking')+'</div></span><span class="r num">'+eur(b.q*b.p)+'</span></button>'})}
   h+='<div class="btns"><button class="btn" data-a="chClose">Schließen</button>'+(o.kind==='pos'?'<button class="btn pri" data-a="posEdit" data-sec="'+o.sec+'" data-id="'+o.id+'">'+ic('pencil')+' Bearbeiten</button>':'<button class="btn pri" data-a="cryNew">+ Kauf</button>')+'</div>';
   sheet(h);chBind()}
 
@@ -737,7 +737,7 @@ document.addEventListener('change',function(e){
   if(t.id==='fCat'&&ED)ED.catTouched=true;
   else if(t.id==='cryVal'){S.cryptoValue=numIn(t.value);persist();render(true);toast('Gespeichert')}
   else if(t.id==='mktDate'){S.mktDate=t.value.trim();persist();toast('Gespeichert')}
-  else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'||d.type==='hist'))offerImport(d);else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
+  else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'||d.type==='hist'||d.type==='korr'))offerImport(d);else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close();else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='gotoMs'){e.preventDefault();A.gotoMs()}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='buyTip'){e.preventDefault();A.buyTip(e.target)}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='ringSel'){e.preventDefault();var ii=e.target.dataset.i,rr=e.target.dataset.r,tg=e.target.tagName;A.ringSel(e.target);var n=document.querySelector(tg+'[data-a=ringSel][data-r="'+rr+'"][data-i="'+ii+'"]');if(n)n.focus()}});
 
@@ -751,8 +751,25 @@ async function readImport(){
     return JSON.parse(new TextDecoder().decode(bytes));
   }catch(e){toast('Import-Link ungültig');return null}
 }
+/* Korrekturdatei: jede Änderung einzeln wählbar, jede nur einmal */
+function korrForm(d){
+  var L=(d.ops||[]).filter(function(o){return !(S.korr||{})[o.id]});
+  if(!L.length){toast('Alle Änderungen sind schon übernommen');return}
+  sheet('<h3>Änderungen prüfen</h3><p class="hint" style="margin-bottom:8px">Nur angehakte Änderungen werden übernommen.</p>'+L.map(function(o,i){return '<label class="row" style="cursor:pointer;align-items:flex-start"><input type="checkbox" data-k="'+i+'"'+(o.on?' checked':'')+' style="width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:#534AB7"><span class="l"><b>'+esc(o.t)+'</b><div class="hint" style="margin:2px 0 0">'+esc(o.s)+'</div></span></label>'}).join('')+'<div class="btns"><button class="btn" id="impNo">Abbrechen</button><button class="btn pri" id="impYes">Übernehmen</button></div>');
+  $('impNo').onclick=close;
+  $('impYes').onclick=function(){var n=0,miss=0;try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}
+    document.querySelectorAll('#sheetP input[data-k]').forEach(function(c){if(!c.checked)return;var o=L[+c.dataset.k],hit=0;
+      (o.del||[]).forEach(function(x){S.crypto=S.crypto.filter(function(y){if(tick(y.coin)!==x.coin)return true;hit++;if(S.hist)(S.cx=S.cx||[]).push({coin:y.coin,qty:y.qty,cost:y.cost,price:y.price,date:y.date,end:x.end,p:x.p});return false})});
+      (o.add||[]).forEach(function(x){hit++;S.crypto.push(Object.assign({id:uid()},x))});
+      (o.sale||[]).forEach(function(x){if(x.neu){hit++;S.sales.push(Object.assign({id:uid()},x.neu));return}var y=S.sales.find(function(z){return z.date===x.date&&String(z.name).indexOf(x.name)===0});if(y){hit++;y.amt=x.amt;y.note=x.note}});
+      if(!hit){miss++;return}
+      if(S.hist)(o.adj||[]).forEach(function(x){var a=hMin(x.a),b=hMin(x.b);S.hist.b.forEach(function(p){if(p[0]>=a&&p[0]<b){p[1]+=x.c*(1-(p[0]-a)/(b-a));p[2]+=x.c}})});
+      (S.korr=S.korr||{})[o.id]=today();n++});
+    if(n){HM={};persist()}close();ui.tab='depot';render();toast(n+(n===1?' Änderung':' Änderungen')+' übernommen'+(miss?', '+miss+' nicht gefunden':''))};
+}
 function offerImport(d){
   if(!d)return;
+  if(d.type==='korr'){korrForm(d);return}
   if(d.type==='hist'){if(!d.b||d.b.length<2){toast('Datei nicht erkannt – nichts geändert');return}S.hist={v:1,d0:d.d0,b:d.b};S.led=[];S.cx=d.cx||[];HM={};persist();ui.tab='home';render();toast('Depotverlauf übernommen');return}
   if(d.type==='tx'){S.tx=d.tx||{};persist();render(true);toast('Kaufdaten übernommen');return}
   if(d.type!=='irr'&&!(d.sales||[]).length&&!(d.etfs||[]).length&&!(d.quality||[]).length){toast('Import-Link enthält keine Daten – nichts geändert');return}
@@ -772,7 +789,7 @@ readImport().then(function(d){pendingImport=d;return window.FB}).then(function(a
   var first=true;
   api.watch(function(snap){
     var r=snap.exists()?unpack(snap.data()):null;
-    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx','korr'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
     else if(first&&(!r||(S.mod||0)>(r.mod||0))&&S.mod){CLOUD.dirty=true;cloudPush()}
     if(!snap.metadata.fromCache){CLOUD.full=true;if(CLOUD.state!=='an'&&CLOUD.state!=='fehler'){CLOUD.state='an';if($('sheet').hidden)render(true)}}
     if(first){first=false;offerImport(pendingImport)}
