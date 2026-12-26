@@ -88,6 +88,7 @@ textarea{min-height:120px}
 .noteb{border:0;background:none;width:44px;height:44px;margin-right:-10px;display:inline-flex;align-items:center;justify-content:center;color:var(--soft);cursor:pointer}
 .notet{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--soft);margin:10px 0 4px}
+.sgn{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px}.sgn button{display:flex;align-items:center;justify-content:center;padding:0;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}#dvBox[hidden]{display:none}.sgn svg{display:block;width:20px;height:20px;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;fill:none}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .hint{font-size:13px;color:var(--soft);margin:6px 0 0}
 .badge{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--chip);color:var(--soft);margin-left:6px;vertical-align:1px}
@@ -199,6 +200,7 @@ function cryLive(){var s=0,miss=0;S.crypto.forEach(function(c){var pr=CG[COIN[ti
 function ensureIsin(){var ch=false;['etfs','quality','sell'].forEach(function(k){S[k].forEach(function(p){if(!p.isin&&ISIN[p.name]){p.isin=ISIN[p.name];ch=true}})});if(ch)persist()}
 function loadPrices(){
   fetch('countries.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.etfs&&d.stocks){CT=d;if($('sheet').hidden)render(true)}}).catch(function(){});
+  fetch('dividends.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.div){DV=d.div;dvLate();if(ED&&ED.type==='sale')dvCalc();else if($('sheet').hidden)render(true)}}).catch(function(){});
   fetch('prices.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.prices){PR=d;HM={};markMilestones();if($('sheet').hidden)render(true)}}).catch(function(){});
   var ids={};S.crypto.forEach(function(c){var i=COIN[tick(c.coin)];if(i)ids[i]=1});var l=Object.keys(ids);if(!l.length)return;
   var save=function(){try{localStorage.setItem('investieren.cg',JSON.stringify({t:Date.now(),p:CG}))}catch(e){}if($('sheet').hidden)render(true)};
@@ -251,7 +253,7 @@ function irr(){
   if(!S.irrFlows||!S.irrFlows.length)return null;
   var t=T(),since=S.irrSince||'0000';
   var cf=S.irrFlows.map(function(f){return [f[0],f[1]]});
-  S.sales.forEach(function(x){if(x.amt!=null&&x.cat!=='Krypto'&&x.date>since)cf.push([x.date,x.amt])});
+  S.sales.forEach(function(x){if(x.amt!=null&&x.cat!=='Krypto'&&x.date>since)cf.push([x.date,x.amt-((x.dv&&x.dv.o)||0)])});
   var end=today();cf.push([end,t.etfV+t.aktV]);
   var t0=cf.reduce(function(m,f){return f[0]<m?f[0]:m},'9999');var D=function(s){return new Date(s+'T12:00:00')};
   var ys=cf.map(function(f){return (D(f[0])-D(t0))/864e5/365}),npv=function(r){var s=0;for(var i=0;i<cf.length;i++)s+=cf[i][1]/Math.pow(1+r,ys[i]);return s};
@@ -647,10 +649,32 @@ function delBtn(){return '<button class="btn del" data-a="del" id="delB">Lösche
 function saleForm(x){
   ED={type:'sale',id:x?x.id:null,catTouched:!!x};
   x=x||{date:today(),name:'',amt:null,note:'',cat:'Aktien'};
-  sheet('<h3>'+(ED.id?'Verkauf bearbeiten':'Neuer Verkauf')+'</h3><div class="two"><div><label class="f" for="fDate">Datum</label><input id="fDate" type="date" value="'+esc(x.date)+'"></div><div><label class="f" for="fAmt">Gewinn / Verlust (€)</label><input id="fAmt" inputmode="decimal" placeholder="z. B. -70,10" value="'+esc(numOut(x.amt,2))+'"></div></div>'
-   +'<label class="f" for="fName">Wertpapier</label><input id="fName" value="'+esc(x.name)+'" autocomplete="off"><label class="f" for="fCat">Kategorie</label><select id="fCat">'+CATS.map(function(c){return '<option'+(c===x.cat?' selected':'')+'>'+c+'</option>'}).join('')+'</select><p class="hint" id="catHint">'+(ED.id?'':'Wird beim Tippen des Namens vorgeschlagen.')+'</p>'
+  sheet('<h3>'+(ED.id?'Verkauf bearbeiten':'Neuer Verkauf')+'</h3><div class="two"><div><label class="f" for="fDate">Datum</label><input id="fDate" type="date" value="'+esc(x.date)+'"></div><div><label class="f" for="fAmt">Gewinn / Verlust (€)</label><div class="sgn"><button type="button" id="fSg" data-a="sgn"></button><input id="fAmt" inputmode="decimal" placeholder="70,10" value="'+esc(x.amt==null?'':numOut(Math.abs(x.amt),2))+'"></div></div></div>'
+   +(x.dv&&x.dv.d?'<p class="hint">Enthält '+eur(x.dv.d)+' Dividende.</p>':'')
+   +'<label class="f" for="fName">Wertpapier</label><input id="fName" value="'+esc(x.name)+'" autocomplete="off"><div class="two" id="dvBox" hidden><div><label class="f" for="fSold">Verkaufte Stücke</label><input id="fSold" inputmode="decimal"></div><div><span class="hint" style="display:block;font-weight:600;margin:10px 0 4px">Dividende dazu</span><b class="num" id="dvSum" style="display:block;line-height:24px"></b><span class="hint num" id="dvTot" style="margin:0;display:block"></span></div></div><label class="f" for="fCat">Kategorie</label><select id="fCat">'+CATS.map(function(c){return '<option'+(c===x.cat?' selected':'')+'>'+c+'</option>'}).join('')+'</select><p class="hint" id="catHint">'+(ED.id?'':'Wird beim Tippen des Namens vorgeschlagen.')+'</p>'
    +'<label class="f" for="fNote">Anmerkung</label><textarea id="fNote" style="min-height:80px">'+esc(x.note)+'</textarea><p class="hint">Gewinn/Verlust leer lassen für Einträge ohne Betrag (z. B. Übertrag).</p><div class="btns">'+(ED.id?delBtn():'')+'<button class="btn pri" data-a="save">Speichern</button></div>');
+  ED.sg=x.amt!=null&&x.amt<0?-1:1;sgDraw();
 }
+function sgDraw(){var b=$('fSg');if(!b)return;var m=ED.sg<0;b.style.color=m?'var(--neg)':'var(--pos)';b.setAttribute('aria-label',m?'Verlust, zu Gewinn wechseln':'Gewinn, zu Verlust wechseln');b.innerHTML='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12'+(m?'':'M10 4v12')+'"/></svg>'}
+function saleAmt(){var a=numIn(($('fAmt').value||'').trim().replace(/^[-−+]/,''));return a==null?null:a*ED.sg}
+/* ---------- Dividenden ----------
+   dividends.json: je ISIN [Ex-Tag, Zahltag, netto je Stück]. S.lots: gekaufte, noch nicht verkaufte Stücke je ISIN (zuerst gekauft, zuerst verkauft). */
+var DV={};
+function lotSum(i){return sum((S.lots||{})[i]||[],function(l){return l.q})}
+function lotTake(i,q){var r=[];((S.lots||{})[i]||[]).forEach(function(l){var x=Math.min(q,l.q);if(x>1e-9){r.push({d:l.d,q:x});q-=x}});return r}
+function lotDrop(i,q){S.lots[i]=S.lots[i].map(function(l){var x=Math.min(q,l.q);q-=x;return {d:l.d,q:Math.round((l.q-x)*1e6)/1e6}}).filter(function(l){return l.q>1e-9})}
+function lotEdit(isin,name,dq){if(!S.lots||!isin||/\(Acc\)/i.test(name))return;var L=S.lots[isin]=S.lots[isin]||[],z=L[L.length-1];(S.lotN=S.lotN||{})[isin]=name;
+  if(dq>0){if(z&&z.d===today())z.q+=dq;else L.push({d:today(),q:dq})}else if(dq<0&&z&&z.d===today()){z.q+=dq;if(z.q<1e-9)L.pop()}}
+function divOf(i,lots,sold){var t=0,o=0;(DV[i]||[]).forEach(function(v){lots.forEach(function(l){if(l.d<v[0]&&v[0]<=sold){t+=l.q*v[2];if(v[1]<=(S.irrSince||''))o+=l.q*v[2]}})});return {d:Math.round(t*100)/100,o:Math.round(o*100)/100}}
+function saleIsin(n){n=n.toLowerCase().replace(/[^a-z0-9&äöü ]/g,' ').replace(/ +/g,' ').trim();if(n.length<3||/turbo|mini ?future|knock|optionsschein/.test(n))return null;var N=S.lotN||{},w=n.split(' ')[0];
+  return Object.keys(N).find(function(i){if(lotSum(i)<1e-9)return false;var m=N[i].toLowerCase().replace(/[^a-z0-9&äöü ]/g,' ').replace(/ +/g,' ').trim();return m.indexOf(n)===0||n.indexOf(m)===0||(w.length>2&&m.split(' ')[0]===w)})||null}
+function dvCalc(){if(!ED||ED.type!=='sale'||ED.id||!$('dvBox'))return;var i=saleIsin($('fName').value),b=$('dvBox');b.hidden=!i;
+  if(i!==ED.isin){ED.isin=i;if(i){var have=lotSum(i),pq=0;['etfs','quality','sell'].forEach(function(k){S[k].forEach(function(p){if(p.isin===i)pq+=p.qty})});$('fSold').value=numOut(have-pq>1e-6?have-pq:have)}}
+  if(!i)return;var q=numIn($('fSold').value)||0,r=divOf(i,lotTake(i,q),$('fDate').value||today()),a=saleAmt();ED.dv=r;$('dvSum').textContent=(r.d?'+ ':'')+eur(r.d);$('dvTot').textContent=q>lotSum(i)+1e-6?'Nur '+numOut(lotSum(i))+' im Bestand':a==null?'':'Gespeichert: '+eur(a+r.d)}
+function dvNote(n,d){n=String(n||'').replace(/( · )?inkl\. Dividende [\d.,]+\s€/,'');return d?(n?n+' · ':'')+'inkl. Dividende '+eur(d):n}
+/* Kommt eine Dividende erst nach dem Verkauf an, wird sie nachgetragen */
+function dvLate(){var n=0;S.sales.forEach(function(x){if(!x.dv||x.amt==null)return;var r=divOf(x.dv.i,x.dv.l,x.date);if(r.d>x.dv.d+.004){x.amt=Math.round((x.amt+r.d-x.dv.d)*100)/100;x.dv.d=r.d;x.dv.o=r.o;x.note=dvNote(x.note,r.d);n++}});if(n){persist();toast('Dividende nachgetragen')}}
+document.addEventListener('input',function(e){if(['fName','fAmt','fSold','fDate'].indexOf(e.target.id)<0||!ED||ED.type!=='sale')return;if(e.target.id==='fAmt'&&/^[-−]/.test(e.target.value)){ED.sg=-1;e.target.value=e.target.value.slice(1);sgDraw()}dvCalc()});
 var SEC={etfs:'ETF',quality:'Quality-Aktie',sell:'Verkaufskandidat'};
 function posForm(sec,p){
   ED={type:'pos',sec:sec,id:p?p.id:null};p=p||{name:'',qty:null,cost:null,buys:'',value:null,target:sec==='quality'?3:null};
@@ -670,8 +694,10 @@ function simpleForm(type,title,fields,obj){
 }
 function save(){
   var e=ED,v=function(i){var x=$(i);return x?x.value.trim():''};
-  if(e.type==='sale'){var name=v('fName');if(!name)return toast('Bitte ein Wertpapier eingeben');var o={date:v('fDate')||today(),name:name,amt:numIn(v('fAmt')),note:v('fNote'),cat:v('fCat')};upsert(S.sales,e.id,o)}
-  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;led(oldP?oldP.isin:'',oldP?-oldP.qty:0,-oldC);led(p.isin,p.qty,cost);upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
+  if(e.type==='sale'){var name=v('fName');if(!name)return toast('Bitte ein Wertpapier eingeben');var o={date:v('fDate')||today(),name:name,amt:saleAmt(),note:v('fNote'),cat:v('fCat')};
+    if(!e.id&&o.amt!=null){dvCalc();var i=ED.isin;if(i){var sq=numIn(v('fSold'));if(!sq||sq<0)return toast('Bitte die verkauften Stücke eingeben');if(sq>lotSum(i)+1e-6)return toast('Nur '+numOut(lotSum(i))+' Stück im Bestand');var tl=lotTake(i,sq);o.dv={i:i,l:tl,d:ED.dv.d,o:ED.dv.o};o.amt=Math.round((o.amt+ED.dv.d)*100)/100;o.note=dvNote(o.note,ED.dv.d);lotDrop(i,sq)}}
+    upsert(S.sales,e.id,o)}
+  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;led(oldP?oldP.isin:'',oldP?-oldP.qty:0,-oldC);led(p.isin,p.qty,cost);lotEdit(p.isin,n,p.qty-(oldP&&oldP.isin===p.isin?oldP.qty:0));upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
   else if(e.type==='cry'){var c=v('fName'),q=numIn(v('fQty')),k=numIn(v('fCost'));if(!c||q==null||k==null)return toast('Coin, Anzahl und Ausgaben ausfüllen');var pr=numIn(v('fPrice'));upsert(S.crypto,e.id,{coin:c,qty:q,cost:k,price:pr!=null?pr:(q?k/q:0),date:v('fDate'),note:v('fNote')})}
   else if(e.type==='ms'){var a=numIn(v('fA'));if(a==null)return toast('Bitte einen Betrag eingeben');var o={amount:a,date:v('fD')};if($('fR'))o.reached=v('fR')||null;upsert(S.milestones,e.id,o)}
   else if(e.type==='tg'){var tn=v('fA'),tz=numIn(v('fD'));if(!tn||tz==null)return toast('Name und Zielkurs ausfüllen');upsert(S.targets,e.id,{name:tn,target:tz})}
@@ -685,7 +711,7 @@ function upsert(arr,id,o){if(id){var x=arr.find(function(y){return y.id===id});O
 function listOf(e){return {sale:S.sales,pos:e.sec&&S[e.sec],cry:S.crypto,ms:S.milestones,tg:S.targets}[e.type]}
 function del(){
   var b=$('delB');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich löschen?';return}
-  var arr=listOf(ED),i=arr.findIndex(function(y){return y.id===ED.id});if(i>-1){if(ED.type==='pos'){addFlow(arr[i].cost);led(arr[i].isin,-arr[i].qty,-arr[i].cost)}else if(ED.type==='cry'&&S.hist){var cd=arr[i],cp=CG[COIN[tick(cd.coin)]];(S.cx=S.cx||[]).push({coin:cd.coin,qty:cd.qty,cost:cd.cost,price:cd.price,date:cd.date,end:today(),p:cp!=null?cp:cd.price})}arr.splice(i,1)}persist();close();render(true);toast('Gelöscht');
+  var arr=listOf(ED),i=arr.findIndex(function(y){return y.id===ED.id});if(i>-1){if(ED.type==='sale'&&arr[i].dv&&S.lots){var dv=arr[i].dv;S.lots[dv.i]=dv.l.concat(S.lots[dv.i]||[]).sort(function(a,b){return a.d<b.d?-1:1})}if(ED.type==='pos'){addFlow(arr[i].cost);led(arr[i].isin,-arr[i].qty,-arr[i].cost)}else if(ED.type==='cry'&&S.hist){var cd=arr[i],cp=CG[COIN[tick(cd.coin)]];(S.cx=S.cx||[]).push({coin:cd.coin,qty:cd.qty,cost:cd.cost,price:cd.price,date:cd.date,end:today(),p:cp!=null?cp:cd.price})}arr.splice(i,1)}persist();close();render(true);toast('Gelöscht');
 }
 
 /* ---------- Ereignisse ---------- */
@@ -693,6 +719,7 @@ var A={
   tab:function(b){ui.tab=b.dataset.t;render()},
   gotoMs:function(){ui.tab='goals';render();var el=$('msCard');if(el){el.scrollIntoView({block:'start'});document.querySelector('main').scrollTop-=12}},
   saleNew:function(){saleForm(null)},
+  sgn:function(){ED.sg=-ED.sg;sgDraw();dvCalc()},
   saleEdit:function(b){saleForm(S.sales.find(function(x){return x.id===b.dataset.id}))},
   posNew:function(b){posForm(b.dataset.sec,null)},
   posEdit:function(b){posForm(b.dataset.sec,S[b.dataset.sec].find(function(x){return x.id===b.dataset.id}))},
@@ -762,6 +789,7 @@ function korrForm(d){
       (o.del||[]).forEach(function(x){S.crypto=S.crypto.filter(function(y){if(tick(y.coin)!==x.coin)return true;hit++;if(S.hist)(S.cx=S.cx||[]).push({coin:y.coin,qty:y.qty,cost:y.cost,price:y.price,date:y.date,end:x.end,p:x.p});return false})});
       (o.add||[]).forEach(function(x){hit++;if(S.crypto.some(function(y){return tick(y.coin)===tick(x.coin)&&y.date===x.date&&Math.abs(y.qty-x.qty)<x.qty*.05}))return;S.crypto.push(Object.assign({id:uid()},x))});
       (o.sale||[]).forEach(function(x){if(x.neu){hit++;var w=x.neu,z0=S.sales.find(function(z){return z.date===w.date&&String(z.name).split(' ')[0].toLowerCase()===w.name.split(' ')[0].toLowerCase()});if(z0){z0.amt=w.amt;return}S.sales.push(Object.assign({id:uid()},x.neu));return}var y=S.sales.find(function(z){return z.date===x.date&&String(z.name).indexOf(x.name)===0});if(y){hit++;y.amt=x.amt;y.note=x.note}});
+      if(o.lots){hit++;S.lots=JSON.parse(JSON.stringify(o.lots));S.lotN=Object.assign({},o.lotN);['quality','sell'].forEach(function(k){S[k].forEach(function(p){if(p.isin&&p.qty-lotSum(p.isin)>1e-6)lotEdit(p.isin,p.name,p.qty-lotSum(p.isin))})})}
       if(!hit){miss++;return}
       if(S.hist)(o.adj||[]).forEach(function(x){var a=hMin(x.a),b=hMin(x.b);S.hist.b.forEach(function(p){if(p[0]>=a&&p[0]<b){p[1]+=x.c*(1-(p[0]-a)/(b-a));p[2]+=x.c}})});
       (S.korr=S.korr||{})[o.id]=today();n++});
@@ -789,7 +817,7 @@ readImport().then(function(d){pendingImport=d;return window.FB}).then(function(a
   var first=true;
   api.watch(function(snap){
     var r=snap.exists()?unpack(snap.data()):null;
-    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx','korr'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx','korr','lots','lotN'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
     else if(first&&(!r||(S.mod||0)>(r.mod||0))&&S.mod){CLOUD.dirty=true;cloudPush()}
     if(!snap.metadata.fromCache){CLOUD.full=true;if(CLOUD.state!=='an'&&CLOUD.state!=='fehler'){CLOUD.state='an';if($('sheet').hidden)render(true)}}
     if(first){first=false;offerImport(pendingImport)}
