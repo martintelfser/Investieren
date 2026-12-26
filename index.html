@@ -511,7 +511,7 @@ function vDepot(){
     h+=colHead();
     Object.keys(g).sort(function(a,b){var va=cv(a),vb=cv(b);return (vb!=null?vb:sum(g[b],function(x){return x.cost}))-(va!=null?va:sum(g[a],function(x){return x.cost}))}).forEach(function(k){
       var l=g[k],q=sum(l,function(x){return x.qty}),c=sum(l,function(x){return x.cost}),v=cv(k),open=ui.open[k];
-      h+=prow('coinDetail','data-k="'+esc(k)+'"',k,numOut(q)+' · '+(function(n){return n+' Kauf'+(n===1?'':'e')})(l.filter(function(x){return x.cost>0}).length),v==null?null:v-c,c,v==null?c:v,RCOL.crypto);
+      h+=prow('coinDetail','data-k="'+esc(k)+'"',k,numOut(q)+' · '+(function(n){return n?n+(n===1?' Kauf':' Käufe'):'ohne Kaufpreis'})(l.filter(function(x){return x.cost>0}).length),v==null?null:v-c,c,v==null?c:v,RCOL.crypto);
       if(false)l.forEach(function(x){h+='<button class="row" style="padding-left:14px" data-a="cryEdit" data-id="'+x.id+'"><span class="l"><div class="s num">'+dDE(x.date)+' · '+numOut(x.qty)+' zu '+eur(x.price)+'</div>'+(x.note?'<div class="s">'+esc(x.note)+'</div>':'')+'</span><span class="r num">'+eur(x.cost)+'</span></button>'});
     });
     h+='<button class="add" data-a="cryNew">+ Krypto-Kauf hinzufügen</button>'+(function(){var n=live?(cryLive().miss?cryLive().miss+' Käufe ohne Kurs, mit Einstand gerechnet.':''):'Live-Kurse nicht erreichbar.';return n?'<p class="hint">'+n+'</p>':''})();
@@ -629,7 +629,7 @@ function chRender(){var o=CH,d=o.has?o.val-o.cost:null;
   var h='<h3 style="margin-bottom:2px">'+esc(o.name.replace(/ \(Acc\)$/,''))+'</h3><div class="hint" style="margin:0 0 8px">'+numOut(o.qty)+' Stk · Wert <b class="num">'+eur0(o.val)+'</b>'+(d!=null?' · <b class="num '+(d>=0?'pos':'neg')+'">'+(d>=0?'+':'−')+eur0(Math.abs(d))+'</b>':'')+'</div>';
   h+='<div class="chips" role="group" aria-label="Zeitraum">'+TFS.map(function(t){return '<button class="chip'+(o.tf===t[0]?' on':'')+'" data-a="chTf" data-tf="'+t[0]+'" aria-pressed="'+(o.tf===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>';
   h+='<div id="chBox">'+chSvg()+'</div>';
-  if(o.kind==='coin'){h+='<div class="lbl" style="margin:14px 0 4px">Käufe</div>';o.buys.slice().sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(b){h+='<button class="row" data-a="cryEdit" data-id="'+b.id+'"><span class="l"><div class="s num" style="color:var(--ink)">'+dDE(b.d)+' · '+numOut(b.q)+(b.p>0?' zu '+eur(b.p):' Staking')+'</div></span><span class="r num">'+eur(b.q*b.p)+'</span></button>'})}
+  if(o.kind==='coin'){h+='<div class="lbl" style="margin:14px 0 4px">Käufe</div>';o.buys.slice().sort(function(a,b){return a.d<b.d?1:-1}).forEach(function(b){h+='<button class="row" data-a="cryEdit" data-id="'+b.id+'"><span class="l"><div class="s num" style="color:var(--ink)">'+dDE(b.d)+' · '+numOut(b.q)+(b.p>0?' zu '+eur(b.p):' ohne Kaufpreis')+'</div></span><span class="r num">'+eur(b.q*b.p)+'</span></button>'})}
   h+='<div class="btns"><button class="btn" data-a="chClose">Schließen</button>'+(o.kind==='pos'?'<button class="btn pri" data-a="posEdit" data-sec="'+o.sec+'" data-id="'+o.id+'">'+ic('pencil')+' Bearbeiten</button>':'<button class="btn pri" data-a="cryNew">+ Kauf</button>')+'</div>';
   sheet(h);chBind()}
 
@@ -760,8 +760,8 @@ function korrForm(d){
   $('impYes').onclick=function(){var n=0,miss=0;try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}
     document.querySelectorAll('#sheetP input[data-k]').forEach(function(c){if(!c.checked)return;var o=L[+c.dataset.k],hit=0;
       (o.del||[]).forEach(function(x){S.crypto=S.crypto.filter(function(y){if(tick(y.coin)!==x.coin)return true;hit++;if(S.hist)(S.cx=S.cx||[]).push({coin:y.coin,qty:y.qty,cost:y.cost,price:y.price,date:y.date,end:x.end,p:x.p});return false})});
-      (o.add||[]).forEach(function(x){hit++;S.crypto.push(Object.assign({id:uid()},x))});
-      (o.sale||[]).forEach(function(x){if(x.neu){hit++;S.sales.push(Object.assign({id:uid()},x.neu));return}var y=S.sales.find(function(z){return z.date===x.date&&String(z.name).indexOf(x.name)===0});if(y){hit++;y.amt=x.amt;y.note=x.note}});
+      (o.add||[]).forEach(function(x){hit++;if(S.crypto.some(function(y){return tick(y.coin)===tick(x.coin)&&y.date===x.date&&Math.abs(y.qty-x.qty)<x.qty*.05}))return;S.crypto.push(Object.assign({id:uid()},x))});
+      (o.sale||[]).forEach(function(x){if(x.neu){hit++;var w=x.neu,z0=S.sales.find(function(z){return z.date===w.date&&String(z.name).split(' ')[0].toLowerCase()===w.name.split(' ')[0].toLowerCase()});if(z0){z0.amt=w.amt;return}S.sales.push(Object.assign({id:uid()},x.neu));return}var y=S.sales.find(function(z){return z.date===x.date&&String(z.name).indexOf(x.name)===0});if(y){hit++;y.amt=x.amt;y.note=x.note}});
       if(!hit){miss++;return}
       if(S.hist)(o.adj||[]).forEach(function(x){var a=hMin(x.a),b=hMin(x.b);S.hist.b.forEach(function(p){if(p[0]>=a&&p[0]<b){p[1]+=x.c*(1-(p[0]-a)/(b-a));p[2]+=x.c}})});
       (S.korr=S.korr||{})[o.id]=today();n++});
