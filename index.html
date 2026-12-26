@@ -449,7 +449,7 @@ function saleList(){
 
 
 /* ---------- Symbole ---------- */
-var ICO={wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
+var ICO={lock:['M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z','M8 11V8a4 4 0 0 1 8 0v3'],wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
 donut:['M10 3.2A9 9 0 1 0 20.8 14a1 1 0 0 0-1-1H16a4.1 4.1 0 1 1-5-5V4a.9.9 0 0 0-1-.8','M15 3.5A9 9 0 0 1 20.5 9H16a9 9 0 0 0-1-1V3.5'],
 coins:['M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3z','M9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4','M3 6c0 1.07 1.14 2.06 3 2.6 1.86.54 4.14.54 6 0 1.86-.54 3-1.53 3-2.6 0-1.07-1.14-2.06-3-2.6-1.86-.54-4.14-.54-6 0C4.14 3.94 3 4.93 3 6z','M3 6v10c0 .89.77 1.73 3 2.5','M3 11c0 .89.77 1.73 3 2.5'],
 flag:['M5 5a5 5 0 0 1 7 0 5 5 0 0 0 7 0v9a5 5 0 0 1-7 0 5 5 0 0 0-7 0V5z','M5 21v-7'],
@@ -535,11 +535,18 @@ function vGv(){
   return h+lst(r.gains,'showAllG','Gewinne','pos')+lst(r.losses,'showAllL','Verluste','neg');
 }
 
+/* Ziel-Anteil je ETF: Zahl = Ziel in %, null = nur halten. Ohne eigene Angabe gelten die Startwerte */
+var ETFT={IE00B4L5Y983:41,IE00B5L8K969:15};
+function etfTgt(p){return p.target!==undefined?p.target:ETFT[p.isin]||null}
 function vGoals(){
   var t=T(),tot=t.value,h='<div class="card">'+hd('target','Zielgewichtung')+'';
   [['etf','ETFs',t.etfV,'var(--etf)'],['aktien','Aktien',t.aktV,'var(--akt)'],['krypto','Krypto',t.kryV,'var(--kry)']].forEach(function(r){var ist=tot?r[2]/tot*100:0,z=S.alloc[r[0]]||0;
     h+='<div class="row" style="border:0;padding:6px 0 0"><span>'+r[1]+'</span><span class="num">'+pct(ist)+' → <button class="add" data-a="allocEdit" data-k="'+r[0]+'" style="min-height:28px">'+pct(z,0)+'</button></span></div><div class="bar"><i style="width:'+ist.toFixed(1)+'%;background:'+r[3]+'"></i><em style="left:'+z+'%"></em></div>'});
   h+='</div>';
+  h+='<div class="card"><h2 class="hd"><span>ETFs</span> <span class="lbl" style="margin-left:auto">Ist → Ziel</span></h2>';
+  S.etfs.slice().sort(function(a,b){return val(b)-val(a)}).forEach(function(p){var ist=tot?val(p)/tot*100:0,z=etfTgt(p),hold=z==null,miss=hold?0:Math.max(0,z/100*tot-val(p)),ok=hold||ist>=z;
+    h+='<button class="row" data-a="posEdit" data-sec="etfs" data-id="'+p.id+'">'+itl(hold?'lock':ok?'check':'target',ok?'g':'b')+'<span class="l"><div class="t">'+esc(p.name.replace(/^iShares (Core )?/,'').replace(/ ?\(Acc\)$/,'').replace(/^MSCI (?=EM )/,''))+'</div><div class="bar"><i style="width:'+(ok?100:ist/z*100).toFixed(1)+'%;background:'+(ok?'var(--pos)':'var(--etf)')+'"></i></div></span><span class="r num"><div>'+pct(ist,2)+' → '+(hold?'halten':pct(z,0))+'</div><div class="'+(miss>0?'':'soft')+'" style="font-size:13px">'+(hold?'kein Nachkauf':miss>0?'fehlt '+eur0(miss):'erreicht')+'</div></span></button>'});
+  h+='<div class="row"><b>Summe</b><b class="num">'+pct(tot?t.etfV/tot*100:0,2)+' → '+pct(S.alloc.etf||0,0)+'</b></div></div>';
   h+='<div class="card"><h2 class="hd"><span>Einzelaktien</span> <span class="lbl" style="margin-left:auto">Ist → Ziel</span></h2>';
   var q=S.quality.slice().sort(function(a,b){return val(b)-val(a)}),zs=0,is=0;
   q.forEach(function(p){var ist=tot?val(p)/tot*100:0,z=p.target||0,miss=Math.max(0,z/100*tot-val(p));zs+=z;is+=ist;
@@ -681,7 +688,7 @@ function posForm(sec,p){
   sheet('<h3>'+(ED.id?esc(p.name):SEC[sec]+' hinzufügen')+'</h3><label class="f" for="fName">Produkt</label><input id="fName" value="'+esc(p.name)+'"><div class="two"><div><label class="f" for="fQty">Anzahl</label><input id="fQty" inputmode="decimal" value="'+esc(numOut(p.qty))+'"></div><div><label class="f" for="fCost">Ausgaben (€)</label><input id="fCost" inputmode="decimal" value="'+esc(numOut(p.cost,2))+'"></div></div>'
    +(sec!=='etfs'?'<label class="f" for="fBuys">Kaufkurse</label><input id="fBuys" value="'+esc(p.buys)+'" placeholder="z. B. 240,00 / 269,00 €">':'')
    +'<label class="f" for="fIsin">ISIN (für automatische Kurse)</label><input id="fIsin" value="'+esc(p.isin||'')+'" placeholder="z. B. US02079K3059" autocapitalize="characters">'
-   +'<div class="two"><div><label class="f" for="fVal">Wert von Hand (€, nur ohne ISIN)</label><input id="fVal" inputmode="decimal" value="'+esc(numOut(p.value,2))+'"></div>'+(sec==='quality'?'<div><label class="f" for="fTgt">Ziel-Anteil (%)</label><input id="fTgt" inputmode="decimal" value="'+esc(numOut(p.target,2))+'"></div>':'<div></div>')+'</div>'
+   +'<div class="two"><div><label class="f" for="fVal">Wert von Hand (€, nur ohne ISIN)</label><input id="fVal" inputmode="decimal" value="'+esc(numOut(p.value,2))+'"></div>'+(sec!=='sell'?'<div><label class="f" for="fTgt">Ziel-Anteil (%)</label><input id="fTgt" inputmode="decimal"'+(sec==='etfs'?' placeholder="leer = halten"':'')+' value="'+esc(numOut(sec==='etfs'?etfTgt(p):p.target,2))+'"></div>':'<div></div>')+'</div>'
    +'<div class="btns">'+(ED.id?delBtn():'')+'<button class="btn pri" data-a="save">Speichern</button></div>');
 }
 function cryForm(c){
@@ -697,7 +704,7 @@ function save(){
   if(e.type==='sale'){var name=v('fName');if(!name)return toast('Bitte ein Wertpapier eingeben');var o={date:v('fDate')||today(),name:name,amt:saleAmt(),note:v('fNote'),cat:v('fCat')};
     if(!e.id&&o.amt!=null){dvCalc();var i=ED.isin;if(i){var sq=numIn(v('fSold'));if(!sq||sq<0)return toast('Bitte die verkauften Stücke eingeben');if(sq>lotSum(i)+1e-6)return toast('Nur '+numOut(lotSum(i))+' Stück im Bestand');var tl=lotTake(i,sq);o.dv={i:i,l:tl,d:ED.dv.d,o:ED.dv.o};o.amt=Math.round((o.amt+ED.dv.d)*100)/100;o.note=dvNote(o.note,ED.dv.d);lotDrop(i,sq)}}
     upsert(S.sales,e.id,o)}
-  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;led(oldP?oldP.isin:'',oldP?-oldP.qty:0,-oldC);led(p.isin,p.qty,cost);lotEdit(p.isin,n,p.qty-(oldP&&oldP.isin===p.isin?oldP.qty:0));upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
+  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;if(e.sec==='etfs')p.target=numIn(v('fTgt'));led(oldP?oldP.isin:'',oldP?-oldP.qty:0,-oldC);led(p.isin,p.qty,cost);lotEdit(p.isin,n,p.qty-(oldP&&oldP.isin===p.isin?oldP.qty:0));upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
   else if(e.type==='cry'){var c=v('fName'),q=numIn(v('fQty')),k=numIn(v('fCost'));if(!c||q==null||k==null)return toast('Coin, Anzahl und Ausgaben ausfüllen');var pr=numIn(v('fPrice'));upsert(S.crypto,e.id,{coin:c,qty:q,cost:k,price:pr!=null?pr:(q?k/q:0),date:v('fDate'),note:v('fNote')})}
   else if(e.type==='ms'){var a=numIn(v('fA'));if(a==null)return toast('Bitte einen Betrag eingeben');var o={amount:a,date:v('fD')};if($('fR'))o.reached=v('fR')||null;upsert(S.milestones,e.id,o)}
   else if(e.type==='tg'){var tn=v('fA'),tz=numIn(v('fD'));if(!tn||tz==null)return toast('Name und Zielkurs ausfüllen');upsert(S.targets,e.id,{name:tn,target:tz})}
