@@ -614,9 +614,14 @@ function chSvg(){var o=CH,pts=chPts();if(!o.data)return '<div class="chmsg">Kurs
   var W=340,H=220,L=4,R=W-46,Tp=28,Bm=H-22,t0=pts[0][0]*6e4,t1=pts[pts.length-1][0]*6e4;
   var bs=o.buys.filter(function(b){var t=new Date(b.d).getTime();return b.p>0&&t>=t0-864e5&&t<=t1+864e5});
   var lo=Infinity,hi=-Infinity;pts.forEach(function(p){lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])});bs.forEach(function(b){lo=Math.min(lo,b.p);hi=Math.max(hi,b.p)});var pad=(hi-lo)*0.08||hi*0.05||1;lo-=pad;hi+=pad;
-  var X=function(t){return L+(t-t0)/((t1-t0)||1)*(R-L)},Y=function(v){return Tp+(hi-v)/(hi-lo)*(Bm-Tp)};
+  /* Handelszeit wie im Depotverlauf: Nächte, Wochenenden und Feiertage zählen bei feinen Verläufen nur einen Schritt. Coins laufen durch */
+  var gp=pts.slice(1).map(function(p,i){return p[0]-pts[i][0]}),st=gp.slice().sort(function(a,b){return a-b})[gp.length>>1],sq=o.kind==='pos'&&st<=180,cu=[[pts[0][0],0]];
+  gp.forEach(function(d,i){cu.push([pts[i+1][0],cu[i][1]+(sq&&d>180?st:d)])});var cE=cu[cu.length-1][1]||1;
+  var X=function(t){return L+ipol(cu,t/6e4)/cE*(R-L)},Y=function(v){return Tp+(hi-v)/(hi-lo)*(Bm-Tp)};
   var s='',step=(hi-lo)/3;for(var i=1;i<=2;i++){var v=lo+step*i;s+='<line x1="'+L+'" x2="'+R+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="chg"/><text x="'+(R+5)+'" y="'+(Y(v)+4).toFixed(1)+'" class="cht">'+numOut(+v.toPrecision(3))+'</text>'}
-  for(var j=0;j<4;j++){var tt=t0+(t1-t0)*(j+0.5)/4,dt=new Date(tt),lab=o.tf==='w'?['So','Mo','Di','Mi','Do','Fr','Sa'][dt.getDay()]:o.tf==='m'?dt.getDate()+'.'+(dt.getMonth()+1)+'.':(o.tf==='y'||o.tf==='ytd')?MON[dt.getMonth()].slice(0,3):String(dt.getFullYear());s+='<text x="'+X(tt).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="cht">'+lab+'</text>'}
+  var tk=[.125,.375,.625,.875].map(function(q){return sq?cu.reduce(function(a,b){return Math.abs(b[1]-q*cE)<Math.abs(a[1]-q*cE)?b:a})[0]*6e4:t0+(t1-t0)*q});
+  if(sq&&o.tf==='w'){var dy={};pts.forEach(function(p){var k=new Date(p[0]*6e4).toDateString();(dy[k]=dy[k]||[]).push(p[0]*6e4)});tk=Object.keys(dy).map(function(k){return dy[k][dy[k].length>>1]}).filter(function(t,i,a){return !i||X(t)-X(a[i-1])>18})}
+  for(var j=0;j<tk.length;j++){var tt=tk[j],dt=new Date(tt),lab=o.tf==='w'?['So','Mo','Di','Mi','Do','Fr','Sa'][dt.getDay()]:o.tf==='m'?dt.getDate()+'.'+(dt.getMonth()+1)+'.':(o.tf==='y'||o.tf==='ytd')?MON[dt.getMonth()].slice(0,3):String(dt.getFullYear());s+='<text x="'+X(tt).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle" class="cht">'+lab+'</text>'}
   s+='<polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-linejoin="round" points="'+pts.map(function(p){return X(p[0]*6e4).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ')+'"/>';
   var last=pts[pts.length-1][1];o.last=last;o.vis=bs;o.sc={W:W,H:H,L:L,R:R,Tp:Tp,Bm:Bm,X:X,Y:Y,pts:pts};
   bs.forEach(function(b,i){var x=X(new Date(b.d).getTime()),y=Y(b.p),sel=o.sel===i;s+='<circle data-a="buyTip" data-i="'+i+'" tabindex="0" role="button" aria-label="Kauf am '+dDE(b.d)+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+(sel?7.5:5)+'" fill="#1D9E75" stroke="var(--card)" stroke-width="2" style="cursor:pointer"/><circle data-a="buyTip" data-i="'+i+'" cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="14" fill="transparent" style="cursor:pointer"/>'});
