@@ -1,5 +1,5 @@
 // Service Worker des Kassabuchs: App-Dateien offline bereithalten (Netz zuerst, sonst Cache)
-const CACHE = "investieren-v71";
+const CACHE = "investieren-v72";
 const FILES = ["./", "index.html", "config.js", "manifest.webmanifest", "icon2-192.png", "icon2-180.png", "icon2-512.png"];
 
 self.addEventListener("install", e => {
