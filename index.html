@@ -391,28 +391,33 @@ function hFmt(m,tf){var d=new Date(m*6e4),p=function(n){return (n<10?'0':'')+n},
 function histCard(){return '<div class="card" id="histC">'+histIn()+'</div>'}
 function histDraw(){var c=$('histC');if(c)c.innerHTML=histIn()}
 function histIn(){
-  var tf=ui.hv||'m',t=T(),ren=ui.hm==='r',sw=function(c,A,B){return '<div class="'+c+'" role="group" aria-label="Anzeige"><button data-a="hMode" data-m="w" class="'+(ren?'':'on')+'" aria-pressed="'+!ren+'">'+A+'</button><button data-a="hMode" data-m="r" class="'+(ren?'on':'')+'" aria-pressed="'+ren+'">'+B+'</button></div>'};
+  var tf=ui.hv||'m',t=T(),ren=(ui.hm||'r')==='r',sw=function(c,A,B){return '<div class="'+c+'" role="group" aria-label="Anzeige"><button data-a="hMode" data-m="w" class="'+(ren?'':'on')+'" aria-pressed="'+!ren+'">'+A+'</button><button data-a="hMode" data-m="r" class="'+(ren?'on':'')+'" aria-pressed="'+ren+'">'+B+'</button></div>'};
   var h='<div class="hh">'+hd('chart','Depotverlauf')+sw('hsw','Wert','Rendite')+'</div>';
   if(!S.hist)return h+'<div class="big num" style="font-size:24px">'+eur0(t.value)+'</div><p class="hint">Der Verlauf erscheint, sobald du unter Ziele bei „Daten-Datei importieren“ die Verlaufsdatei geöffnet hast.</p>';
   var ok=PR.asOf&&hNeed(tf),seg='<div class="hseg" role="group" aria-label="Zeitraum">'+HTF.map(function(x){return '<button class="'+(x[0]===tf?'on':'')+'" data-a="hTf" data-tf="'+x[0]+'" aria-pressed="'+(x[0]===tf)+'" aria-label="'+x[2]+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>',top=function(r){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="num" style="font-size:24px">'+eur0(t.value)+'</b>'+r+'</div><div class="hleg"><span><i style="border-top:2.5px solid var(--acc)"></i>Marktwert</span><span><i style="border-top:2px dotted var(--soft)"></i>Eingezahlt</span></div>'};
-  if(!ok){HS=null;return h+top('')+'<div class="chmsg" style="height:auto;aspect-ratio:340/200">Verlauf wird geladen …</div>'+seg}
+  if(!ok){HS=null;return h+top('')+'<div class="chmsg" style="height:auto;aspect-ratio:340/212">Verlauf wird geladen …</div>'+seg}
   var P=histPts(tf),G=histGain(P),sg=G.g>=0?'+':'−';
   if(ren&&G.p==null)ren=false;
   if(ren){var cl=G.g>=0?'pos':'neg';h+='<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="num '+cl+'" style="font-size:24px">'+sg+pct(Math.abs(G.p),tf==='1'||tf==='w'?2:1)+'</b><b class="num '+cl+'" style="font-size:13.5px;white-space:nowrap">'+sg+eur0(Math.abs(G.g))+'</b></div>';P=P.map(function(p,i){return [p[0],G.s[i]/G.c*100,0,G.s[i]]})}
   else h+=top('<b class="num '+(G.g>=0?'pos':'neg')+'" style="font-size:13.5px;white-space:nowrap">'+sg+eur0(Math.abs(G.g))+(G.p==null?'':' · '+sg+pct(Math.abs(G.p)))+'</b>');
-  var W=340,H=200,X1=W-(ren?50:44),Tp=26,B=H-22,t0=P[0][0],t1=P[P.length-1][0],lo=1e12,hi=-1e12,one=tf==='1';
+  var W=340,H=212,X1=W-57,Tp=30,B=H-32,t0=P[0][0],t1=P[P.length-1][0],lo=1e12,hi=-1e12,one=tf==='1';
   P.forEach(function(p){lo=Math.min(lo,p[1],one&&!ren?p[1]:p[2]);hi=Math.max(hi,p[1],one&&!ren?p[1]:p[2])});var pd=(hi-lo)*.07||hi*.01||1;lo=ren?lo-pd:Math.max(0,lo-pd);hi+=pd;
   /* Handelszeit: Nächte, Wochenenden und Feiertage zählen bei 1T, 1W und 1M nur einen Schritt */
   var st=one||tf==='w'?30:tf==='m'?120:0,cu=[[t0,0]];for(var j=1;j<P.length;j++){var dt=P[j][0]-P[j-1][0];if(st&&(dt>180||(one&&j===P.length-1&&dt<st)))dt=st;cu.push([P[j][0],cu[j-1][1]+dt])}
   var cE=cu[cu.length-1][1]||1,near=function(q){return cu.reduce(function(a,b){return Math.abs(b[1]-q*cE)<Math.abs(a[1]-q*cE)?b:a})[0]};
-  var X=function(m){return 2+ipol(cu,m)/cE*(X1-2)},Y=function(v){return Tp+(hi-v)/(hi-lo)*(B-Tp)},s='',f=(hi-lo)/3<900?1:0;
-  for(var i=1;i<=2;i++){var v=lo+(hi-lo)*i/3;s+='<line x1="2" x2="'+X1+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" class="chg"/><text x="'+(X1+6)+'" y="'+(Y(v)+4).toFixed(1)+'" class="cht">'+(ren?(v>=0?'+':'−')+Math.abs(v).toLocaleString('de-DE',{minimumFractionDigits:hi-lo<1.5?2:hi-lo<15?1:0,maximumFractionDigits:hi-lo<1.5?2:hi-lo<15?1:0})+' %':(v/1000).toLocaleString('de-DE',{minimumFractionDigits:f,maximumFractionDigits:f})+' T')+'</text>'}
+  var X=function(m){return 2+ipol(cu,m)/cE*(X1-2)},Y=function(v){return Tp+(hi-v)/(hi-lo)*(B-Tp)},s='',se='';
+  /* Beschriftung: Hoch und Tief an der Kurve, aktueller Wert am Ende */
+  var tx=function(x,y,t,st){return '<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" class="cht" text-anchor="middle" style="font-weight:600;'+st+'">'+t+'</text>'},n=P.length-1,imx=0,imn=0,z1=P[n][1],
+    fv=function(v){return ren?(v>0?'+':v<0?'−':'')+pct(Math.abs(v),tf==='1'||tf==='w'?2:1):eur0(v)};
+  P.forEach(function(p,i){if(p[1]>P[imx][1])imx=i;if(p[1]<P[imn][1])imn=i});
+  [[imx,'Hoch ',-9],[imn,'Tief ',17]].forEach(function(q){if(q[0]===n)return;var p=P[q[0]],x=X(p[0]),y=Y(p[1]);se+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3" fill="var(--card)" stroke="var(--soft)" stroke-width="1.5"/>'+tx(Math.max(44,Math.min(X1-30,x)),y+q[2],q[1]+fv(p[1]),'paint-order:stroke;stroke:var(--card);stroke-width:3px')});
+  se+='<rect x="'+(X1+7)+'" y="'+(Y(z1)-10).toFixed(1)+'" width="'+(W-X1-7)+'" height="20" rx="10" fill="'+(ren?(G.g>=0?'var(--pos)':'var(--neg)'):'var(--acc)')+'"/>'+tx(X1+7+(W-X1-7)/2,Y(z1)+4,ren?fv(z1):(z1/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' T','fill:var(--card);font-weight:700');
   var tk=[.14,.5,.86].map(near);
   if(one){var dd=new Date(P[P.length-2][0]*6e4),fh=[8,12,16,20].map(function(z){return new Date(dd.getFullYear(),dd.getMonth(),dd.getDate(),z).getTime()/6e4}).filter(function(m){return m>P[1][0]&&m<=t1&&X(m)>16&&X(m)<=X1-6});if(fh.length>1)tk=fh}
   tk.forEach(function(m){var d=new Date(m*6e4);s+='<text x="'+X(m).toFixed(1)+'" y="'+(H-5)+'" text-anchor="middle" class="cht">'+(one?hFmt(m,'1'):tf==='w'||tf==='m'?hFmt(m,'w').slice(0,6):MON[d.getMonth()].slice(0,3)+' '+d.getFullYear())+'</text>'});
   if(ren)s+='<line x1="2" x2="'+X1+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'" stroke="var(--soft)" stroke-width="1.2" stroke-dasharray="2 3"/>';
   else if(!one){var q='';P.forEach(function(p,i){q+=(i?'H'+X(p[0]).toFixed(1)+'V':'M'+X(p[0]).toFixed(1)+' ')+Y(p[2]).toFixed(1)});s+='<path d="'+q+'" fill="none" stroke="var(--soft)" stroke-width="1.6" stroke-dasharray="2 3"/>'}
-  var lc=ren?(G.g>=0?'var(--pos)':'var(--neg)'):'var(--acc)';s+='<polyline fill="none" stroke="'+lc+'" stroke-width="2" stroke-linejoin="round" points="'+P.map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ')+'"/><circle cx="'+X1+'" cy="'+Y(P[P.length-1][1]).toFixed(1)+'" r="4" fill="'+lc+'" stroke="var(--card)" stroke-width="2"/><g id="hX" style="pointer-events:none"></g>';
+  var lc=ren?(G.g>=0?'var(--pos)':'var(--neg)'):'var(--acc)';s+='<polyline fill="none" stroke="'+lc+'" stroke-width="2" stroke-linejoin="round" points="'+P.map(function(p){return X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)}).join(' ')+'"/><circle cx="'+X1+'" cy="'+Y(P[P.length-1][1]).toFixed(1)+'" r="4" fill="'+lc+'" stroke="var(--card)" stroke-width="2"/>'+se+'<g id="hX" style="pointer-events:none"></g>';
   HS={P:P,X:X,Y:Y,W:W,X1:X1,Tp:Tp,B:B,tf:tf,ren:ren,lc:lc};
   return h+'<svg id="hSv" viewBox="0 0 '+W+' '+H+'" width="100%" style="display:block;touch-action:pan-y;-webkit-user-select:none;user-select:none" role="img" aria-label="Depotverlauf '+HTF.find(function(x){return x[0]===tf})[2]+(ren?': Rendite '+sg+pct(Math.abs(G.p)):': von '+eur0(P[0][1])+' auf '+eur0(t.value))+'">'+s+'</svg>'+seg}
 function histScrub(e){var o=HS,sv=$('hSv');if(!o||!sv)return;var r=sv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*o.W,b=o.P[0],d=1e9;o.P.forEach(function(p){var q=Math.abs(o.X(p[0])-x);if(q<d){d=q;b=p}});
