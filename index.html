@@ -699,12 +699,12 @@ function saleAmt(){var a=numIn(($('fAmt').value||'').trim().replace(/^[-−+]/,'
 var DV={};
 function coinL(i){return S.crypto.filter(function(c){return 'c:'+tick(c.coin)===i}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0})}
 function lotSum(i){if(i.indexOf('p:')===0)return (posOf(i)||{qty:0}).qty;return i.indexOf('c:')===0?Math.round(sum(coinL(i),function(c){return c.qty})*1e10)/1e10:sum((S.lots||{})[i]||[],function(l){return l.q})}
-/* ETFs: noch vorhandene Käufe einmalig aus S.tx bilden (die zuletzt gekauften Stücke sind noch da) */
-function etfLots(){if(!S.lots)return;S.etfs.concat(S.quality,S.sell).forEach(function(p){if(!p.isin||S.lots[p.isin]||!(p.qty>0))return;var need=p.qty,o=[];((S.tx||{})[p.isin]||[]).filter(function(t){return t[2]>0}).sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0}).reverse().forEach(function(t){var x=Math.min(need,t[1]);if(x>1e-6){o.unshift({d:t[0],q:Math.round(x*1e6)/1e6,k:t[2]});need-=x}});
-  if(need>.01)o.unshift({d:S.etfs.indexOf(p)>-1?'2000-01-01':today(),q:Math.round(need*1e6)/1e6});else if(need>1e-6&&o.length)o[0].q=Math.round((o[0].q+need)*1e6)/1e6;S.lots[p.isin]=o;(S.lotN=S.lotN||{})[p.isin]=p.name})}
+/* Kauflisten: fehlen sie oder decken sie den Bestand nicht, aus S.tx neu bilden (die zuletzt gekauften Stücke sind noch da) */
+function etfLots(){S.lots=S.lots||{};S.lotN=S.lotN||{};S.etfs.concat(S.quality,S.sell).forEach(function(p){if(!p.isin||!(p.qty>0)||lotSum(p.isin)>=p.qty-1e-6)return;var need=p.qty,o=[];((S.tx||{})[p.isin]||[]).filter(function(t){return t[2]>0}).sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0}).reverse().forEach(function(t){var x=Math.min(need,t[1]);if(x>1e-6){o.unshift({d:t[0],q:Math.round(x*1e6)/1e6,k:t[2]});need-=x}});
+  if(need>1e-6){if(need<=.01&&o.length)o[0].q=Math.round((o[0].q+need)*1e6)/1e6;else o.push({d:today(),q:Math.round(need*1e6)/1e6})}S.lots[p.isin]=o;S.lotN[p.isin]=p.name})}
 function lotTake(i,q){var r=[];((S.lots||{})[i]||[]).forEach(function(l){var x=Math.min(q,l.q);if(x>1e-9){r.push(l.k!=null?{d:l.d,q:x,k:l.k}:{d:l.d,q:x});q-=x}});return r}
 function lotDrop(i,q){if(i.indexOf('p:')===0)return;S.lots[i]=S.lots[i].map(function(l){var x=Math.min(q,l.q);q-=x;var o={d:l.d,q:Math.round((l.q-x)*1e6)/1e6};if(l.k!=null)o.k=l.k;return o}).filter(function(l){return l.q>1e-9})}
-function lotEdit(isin,name,dq,dc){if(!S.lots||!isin)return;etfLots();var L=S.lots[isin]=S.lots[isin]||[],z=L[L.length-1];(S.lotN=S.lotN||{})[isin]=name;
+function lotEdit(isin,name,dq,dc){if(!isin)return;etfLots();var L=S.lots[isin]=S.lots[isin]||[],z=L[L.length-1];(S.lotN=S.lotN||{})[isin]=name;
   if(dq>0){var k=dc>0?dc/dq:null;if(z&&z.d===today()&&z.k!=null&&k!=null){z.k=(z.k*z.q+dc)/(z.q+dq);z.q+=dq}else L.push(k!=null?{d:today(),q:dq,k:k}:{d:today(),q:dq})}else if(dq<0&&z&&z.d===today()){z.q+=dq;if(z.q<1e-9)L.pop()}}
 function divOf(i,lots,sold){var t=0,o=0;(DV[i]||[]).forEach(function(v){lots.forEach(function(l){if(l.d<v[0]&&v[0]<=sold){t+=l.q*v[2];if(v[1]<=(S.irrSince||''))o+=l.q*v[2]}})});return {d:Math.round(t*100)/100,o:Math.round(o*100)/100}}
 /* Einstand der verkauften Stücke: zuerst gekauft, zuerst verkauft. Kaufpreis je Stück aus l.k oder S.tx, abgeglichen auf die Ausgaben im Depot */
