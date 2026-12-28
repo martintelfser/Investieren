@@ -1,4 +1,4 @@
-# Startet auf Knopfdruck aus der App eine Claude-Aufgabe. Die Schlüssel liegen als Secrets in GitHub.
+# Startet auf Knopfdruck aus der App eine Claude-Aufgabe. Der Schlüssel liegt als Secret in GitHub.
 name: Aktualisieren
 on:
   workflow_dispatch:
@@ -19,16 +19,15 @@ jobs:
       - name: Aufgabe starten
         env:
           WAS: ${{ inputs.was }}
-          KURSE: ${{ secrets.CLAUDE_KURSE }}
-          LAENDER: ${{ secrets.CLAUDE_LAENDER }}
+          KNOPF: ${{ secrets.CLAUDE_KNOPF }}
         run: |
           case "$WAS" in
-            kurse) id=trig_01Kj6yBoVVsHvbDajvr1pyqd; key="$KURSE" ;;
-            laender) id=trig_01DBkV1WVjNsqjeHB5QShdzG; key="$LAENDER" ;;
+            kurse) wort=KURSE ;;
+            laender) wort=LAENDER ;;
             *) exit 1 ;;
           esac
-          [ -n "$key" ] || { echo "Schlüssel fehlt"; exit 1; }
+          [ -n "$KNOPF" ] || { echo "Schlüssel fehlt"; exit 1; }
           # Antwort nicht ausgeben: das Protokoll ist öffentlich
-          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://api.anthropic.com/v1/claude_code/routines/$id/fire" -H "Authorization: Bearer $key" -H "anthropic-version: 2023-06-01" -H "anthropic-beta: experimental-cc-routine-2026-04-01" -H "Content-Type: application/json" -d '{"text":"APP-KNOPF"}')
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://api.anthropic.com/v1/claude_code/routines/trig_01ShyizbBtpcr51t8QJTQLU7/fire" -H "Authorization: Bearer $KNOPF" -H "anthropic-version: 2023-06-01" -H "anthropic-beta: experimental-cc-routine-2026-04-01" -H "Content-Type: application/json" -d "{\"text\":\"$wort\"}")
           echo "Antwort: $code"
           [ "$code" = 200 ]
