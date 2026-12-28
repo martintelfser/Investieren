@@ -202,6 +202,7 @@ function cryLive(){var s=0,miss=0;S.crypto.forEach(function(c){var pr=CG[COIN[ti
 function ensureIsin(){var ch=false;['etfs','quality','sell'].forEach(function(k){S[k].forEach(function(p){if(!p.isin&&ISIN[p.name]){p.isin=ISIN[p.name];ch=true}})});if(ch)persist()}
 function loadPrices(){
   fetch('countries.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.etfs&&d.stocks){CT=d;if($('sheet').hidden)render(true)}}).catch(function(){});
+  buyLoad();
   fetch('dividends.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.div){DV=d.div;dvLate();if(ED&&ED.type==='sale')dvCalc();else if($('sheet').hidden)render(true)}}).catch(function(){});
   fetch('prices.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.prices){PR=d;HM={};markMilestones();if($('sheet').hidden)render(true)}}).catch(function(){});
   var ids={};S.crypto.forEach(function(c){var i=COIN[tick(c.coin)];if(i)ids[i]=1});var l=Object.keys(ids);if(!l.length)return;
@@ -583,6 +584,7 @@ function vGoals(){
   neg.forEach(function(p){h+='<div class="row"><span>'+esc(p.name)+'</span><span class="num neg">'+eur(val(p)-p.cost)+'</span></div>'});
   h+=neg.length?'<div class="row"><b>Verrechenbarer Verlust</b><b class="num neg">'+eur(nl)+'</b></div><p class="hint num">Bei 26 % entspricht das bis zu '+eur(-nl*0.26)+' Steuerersparnis, sofern genug Aktiengewinne da sind.</p>':'<p class="hint">Keine Aktie liegt 400 € oder mehr im Minus.</p>';
   h+='<div class="noteh"><span>Notiz</span><button class="noteb" data-a="noteEdit" aria-label="Notiz bearbeiten">'+ic('pencil')+'</button></div><div class="notet">'+(S.taxNote?esc(S.taxNote):'<span class="hint">Noch keine Notiz</span>')+'</div></div>';
+  h+='<button class="card row" data-a="buySet" style="width:100%;padding:14px 16px">'+itl('wallet','v')+'<span class="l"><div class="t">Käufe aus Scalable</div></span><b class="'+(BUY&&BUY.ok?'pos':'soft')+'">'+(BUY&&BUY.ok?'aktiv':'einrichten')+'</b></button>';
   h+='<div class="card" style="position:relative;overflow:hidden">'+hd('upload','Daten-Datei importieren')+'<p class="hint">Für Dateien, die Claude dir schickt (z. B. Kaufdaten). Es wird nur ergänzt, was in der Datei steht.</p><label class="btn block" for="impFile" style="display:flex;align-items:center;justify-content:center">Datei auswählen</label><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none"></div>';
   return h;
 }
@@ -761,6 +763,57 @@ function etfLots(){S.lots=S.lots||{};S.lotN=S.lotN||{};S.etfs.concat(S.quality,S
   if(need>1e-6){if(need<=.01&&o.length)o[0].q=Math.round((o[0].q+need)*1e6)/1e6;else o.push({d:today(),q:Math.round(need*1e6)/1e6})}S.lots[p.isin]=o;S.lotN[p.isin]=p.name})}
 function lotTake(i,q){var r=[];((S.lots||{})[i]||[]).forEach(function(l){var x=Math.min(q,l.q);if(x>1e-9){r.push(l.k!=null?{d:l.d,q:x,k:l.k}:{d:l.d,q:x});q-=x}});return r}
 function lotDrop(i,q){if(i.indexOf('p:')===0)return;S.lots[i]=S.lots[i].map(function(l){var x=Math.min(q,l.q);q-=x;var o={d:l.d,q:Math.round((l.q-x)*1e6)/1e6};if(l.k!=null)o.k=l.k;return o}).filter(function(l){return l.q>1e-9})}
+/* ---------- Käufe ---------- */
+function dayN(d){return Math.round(new Date(d+'T12:00:00').getTime()/864e5)}
+/* Kauf auf eine Position buchen: Stücke, Ausgaben, Kaufliste, Kaufpunkt, Verlauf, IZF */
+function bookBuy(p,b){etfLots();if(p.isin){var L=S.lots[p.isin]=S.lots[p.isin]||[];L.push({d:b.d,q:b.q,k:b.c/b.q});L.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0});S.lotN[p.isin]=p.name;S.tx=S.tx||{};var X=S.tx[p.isin]=S.tx[p.isin]||[];X.push([b.d,b.q,b.pr||Math.round(b.c/b.q*1e4)/1e4]);X.sort(function(x,y){return x[0]<y[0]?-1:x[0]>y[0]?1:0})}
+  p.qty=Math.round((p.qty+b.q)*1e6)/1e6;p.cost=Math.round((p.cost+b.c)*100)/100;led(p.isin,b.q,b.c);addFlow(-b.c,b.d)}
+/* Merkt von Hand eingetragene Käufe, damit Scalable sie nicht doppelt bucht. u = schon zugeordnet */
+function manLog(k,n,q,c,d){var M=S.bm=S.bm||[];d=d||today();if(q>0){M.push({k:k,n:n,d:d,q:q,c:c>0?c:0});return}
+  q=-q;for(var i=M.length-1;i>=0&&q>1e-9;i--){var m=M[i];if(m.k!==k||m.d!==d||m.u)continue;var x=Math.min(q,m.q);m.c-=m.c*x/m.q;m.q-=x;q-=x;if(m.q<1e-9)M.splice(i,1)}}
+var BUY=null;
+function b64d(t){return Uint8Array.from(atob(t),function(c){return c.charCodeAt(0)})}
+function buyKey(){return S.sk?Promise.resolve(S.sk):crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']).then(function(k){return Promise.all([crypto.subtle.exportKey('jwk',k.privateKey),crypto.subtle.exportKey('raw',k.publicKey)])}).then(function(r){if(!S.sk){S.sk={d:JSON.stringify(r[0]),pub:btoa(String.fromCharCode.apply(null,new Uint8Array(r[1]))),from:today()};persist()}return S.sk})}
+function buyLoad(){if(!S.sk||!window.crypto||!crypto.subtle)return;fetch('buys.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(f){if(!f||!f.c)return;var C=crypto.subtle,iv=b64d(f.n),E={name:'ECDH',namedCurve:'P-256'};
+  return Promise.all([C.importKey('jwk',JSON.parse(S.sk.d),E,false,['deriveBits']),C.importKey('raw',b64d(f.e),E,false,[])]).then(function(k){return C.deriveBits({name:'ECDH',public:k[1]},k[0],256)}).then(function(b){return C.importKey('raw',b,'HKDF',false,['deriveKey'])}).then(function(k){return C.deriveKey({name:'HKDF',hash:'SHA-256',salt:iv,info:new TextEncoder().encode('investieren-kaeufe-1')},k,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(k){return C.decrypt({name:'AES-GCM',iv:iv},k,b64d(f.c))}).then(function(b){BUY=JSON.parse(new TextDecoder().decode(b));BUY.ok=1;buyRun()})}).catch(function(){BUY=BUY||{b:[]}})}
+/* Abgleich: gleiche Stückzahl (einzeln oder in Summe) = schon eingetragen, andere Stückzahl = nachfragen, sonst buchen */
+var buyT;
+function buyRun(){clearTimeout(buyT);if(!BUY||!BUY.ok||!S.sk||!CLOUD.full)return;if(!$('sheet').hidden||SW){buyT=setTimeout(buyRun,1500);return}
+  S.bd=S.bd||{};S.bm=S.bm||[];var eq=function(a,b){return Math.abs(a-b)<1e-4},ch=false,ask=null,neu=[],
+    todo=BUY.b.filter(function(b){return b.d>=S.sk.from&&!S.bd[b.i]}),
+    done=function(b,a){S.bd[b.i]={s:b.s,q:b.q,d:b.d,a:a?1:0};ch=true},
+    open=function(){return todo.filter(function(b){return !S.bd[b.i]})},
+    same=function(b,m){return !m.u&&(m.k===b.s||m.k.indexOf('p:')===0&&fw(m.n)===fw(b.n))&&dayN(m.d)-dayN(b.d)>=-1&&dayN(m.d)-dayN(b.d)<=7},
+    cand=function(b){return S.bm.filter(function(m){return same(b,m)})},
+    /* Position ohne ISIN: ISIN nachtragen, damit Kurs und Kaufliste stimmen */
+    use=function(m,b){m.u=1;if(m.k.indexOf('p:')===0){var p=posOf(m.k);if(p&&!posOf(b.s)){p.isin=b.s;etfLots();S.lots[b.s]=[{d:m.d,q:p.qty,k:p.qty?p.cost/p.qty:0}];S.lotN[b.s]=p.name}}};
+  if(!todo.length)return;
+  todo.forEach(function(b){var m=cand(b).find(function(m){return eq(m.q,b.q)});if(m){use(m,b);done(b)}});
+  open().forEach(function(b){if(S.bd[b.i])return;var c=cand(b);if(c.length>1&&eq(sum(c,function(m){return m.q}),b.q)){c.forEach(function(m){use(m,b)});done(b);return}
+    c.some(function(m){var g=open().filter(function(x){return x.s===b.s&&same(x,m)});if(g.length>1&&eq(sum(g,function(x){return x.q}),m.q)){use(m,b);g.forEach(function(x){done(x)});return true}return false})});
+  open().forEach(function(b){var c=cand(b);if(c.length){ask=ask||{b:b,m:c[0]};return}
+    var p=posOf(b.s);if(!p&&!(b.h>0)){done(b);return}
+    if(!p){var k={e:'etfs',d:'sell'}[b.k]||'quality';p={id:uid(),name:b.n,qty:0,cost:0,buys:'',value:null,isin:b.s};if(k==='quality')p.target=0;S[k].push(p)}
+    bookBuy(p,b);done(b,1);neu.push(b)});
+  var old=dayN(today())-150;Object.keys(S.bd).forEach(function(k){if(dayN(S.bd[k].d)<old)delete S.bd[k]});S.bm=S.bm.filter(function(m){return dayN(m.d)>=old});
+  if(ch){persist();render(true)}
+  if(ask)buyAsk(ask);
+  if(neu.length)setTimeout(function w(){if(!$('sheet').hidden){setTimeout(w,800);return}toast(neu.length===1?'Kauf übernommen: '+numOut(neu[0].q,3)+' × '+shortN(neu[0].n):neu.length+' Käufe übernommen')},0)}
+function fw(n){return String(n).trim().split(/[\s-]/)[0].toLowerCase()}
+function buyAsk(o){var b=o.b,m=o.m,r=function(t,q,c,d){return boxRow(t,numOut(q,4)+' Stk'+(c>0?' · '+eur(c):'')+' · '+d.slice(8)+'.'+d.slice(5,7)+'.')};
+  sheet('<h3>Derselbe Kauf?</h3><p><b>'+esc(shortN(b.n))+'</b></p><div id="kB">'+r('Von dir',m.q,m.c,m.d)+r('Scalable',b.q,b.c,b.d)+'</div><div class="btns"><button class="btn" id="bqN">Zweiter Kauf</button><button class="btn pri" id="bqY">Derselbe Kauf</button></div>');
+  $('bqY').onclick=function(){etfLots();var p=posOf(m.k),dq=b.q-m.q,dc=m.c>0?b.c-m.c:0;if(p){p.qty=Math.max(0,Math.round((p.qty+dq)*1e6)/1e6);p.cost=Math.max(0,Math.round((p.cost+dc)*100)/100);
+      var L=(S.lots[p.isin]||[]),l=L.find(function(x){return x.d===m.d&&x.q>=m.q-1e-6})||L[L.length-1];if(l&&l.q+dq>1e-9){if(l.k!=null)l.k=(l.k*l.q+dc)/(l.q+dq);l.q=Math.round((l.q+dq)*1e6)/1e6}
+      var x=((S.tx||{})[p.isin]||[]).find(function(t){return t[0]===m.d&&Math.abs(t[1]-m.q)<1e-6});if(x){x[1]=b.q;x[2]=Math.round(b.c/b.q*1e4)/1e4}led(p.isin,dq,dc);addFlow(-dc,m.d);
+      if(!p.isin&&!posOf(b.s)){p.isin=b.s;S.lots[b.s]=[{d:m.d,q:p.qty,k:p.qty?p.cost/p.qty:0}];S.lotN[b.s]=p.name}}
+    m.u=1;S.bd[b.i]={s:b.s,q:b.q,d:b.d,a:0};persist();close();render(true);buyRun()};
+  $('bqN').onclick=function(){m.u=1;persist();close();buyRun()}}
+function buySet(){if(!CLOUD.full){toast('Dafür muss die Sicherung verbunden sein');return}
+  buyKey().then(function(k){var on=BUY&&BUY.ok;sheet('<h3>Käufe aus Scalable</h3>'+(on?'<div class="row"><span class="l">Aktiv</span><b class="num pos">'+new Date(BUY.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</b></div><div class="btns"><button class="btn pri" id="bOk">Schließen</button></div>'
+    :'<p>Kopiere den Schlüssel und schick ihn Claude im Chat. Er kann nur verschlüsseln, nicht lesen.</p><input id="bKey" readonly value="'+esc(k.pub)+'"><div class="btns"><button class="btn pri" id="bCp">Schlüssel kopieren</button></div>'));
+    if($('bOk'))$('bOk').onclick=function(){close()};
+    if($('bCp'))$('bCp').onclick=function(){var f=function(){$('bKey').select();try{document.execCommand('copy')}catch(e){}toast('Kopiert')};if(navigator.clipboard)navigator.clipboard.writeText(k.pub).then(function(){toast('Kopiert')},f);else f()}}).catch(function(){toast('Schlüssel konnte nicht erstellt werden')})}
+
 /* Neuer ETF-Kauf: Position antippen, Preis und Stücke, Vorschau */
 function buyNew(){ED={type:'buy',pick:S.etfs.length===1?S.etfs[0].id:null};
   sheet('<h3>Neuer Kauf</h3><div id="kPick"></div><div id="kBody" hidden><div class="two"><div><label class="f" for="kPr">Kaufpreis je Stück (€)</label><input id="kPr" inputmode="decimal"></div><div><label class="f" for="kQ">Gekaufte Stücke</label><input id="kQ" inputmode="decimal"></div></div><div id="kB"></div>'
@@ -778,8 +831,9 @@ function buyCalc(){var p=S.etfs.find(function(x){return x.id===ED.pick}),b=$('kB
   var c=Math.round(q*pr*100)/100,m=hasVal(p)&&p.qty?val(p)/p.qty:pr,g=buyGap(val(p)+q*m,T().value+q*m,etfTgt(p));ED.buy={q:q,pr:pr,c:c};
   b.innerHTML='<div class="row res"><b>Kauf</b><b class="num">'+eur(c)+'</b></div>'+boxRow('Neuer Anteil',gapAZ(g))+(g.z==null?'':boxRow('Bis zum Ziel',gapTx(g)))+'<div class="hint num">Danach im Depot '+numOut(Math.round((p.qty+q)*1e6)/1e6)+' Stück · Ø '+pxF((p.cost+c)/(p.qty+q))+'</div>'}
 function buySave(){buyCalc();var y=ED.buy,p=S.etfs.find(function(x){return x.id===ED.pick}),d=$('kD').value||today();if(!y)return toast('Bitte Kaufpreis und Stücke eingeben');if(d>today())return toast('Das Datum liegt in der Zukunft');
-  etfLots();if(p.isin){var L=S.lots[p.isin]=S.lots[p.isin]||[];L.push({d:d,q:y.q,k:y.c/y.q});L.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});S.lotN[p.isin]=p.name;S.tx=S.tx||{};var X=S.tx[p.isin]=S.tx[p.isin]||[];X.push([d,y.q,y.pr]);X.sort(function(a,b){return a[0]<b[0]?-1:a[0]>b[0]?1:0})}
-  p.qty=Math.round((p.qty+y.q)*1e6)/1e6;p.cost=Math.round((p.cost+y.c)*100)/100;led(p.isin,y.q,y.c);addFlow(-y.c,d);persist();close();render(true);toast('Gespeichert')}
+  var dup=Object.keys(S.bd||{}).some(function(k){var x=S.bd[k];return x.a&&x.s===p.isin&&Math.abs(x.q-y.q)<1e-6&&Math.abs(dayN(x.d)-dayN(d))<=7});
+  if(dup&&!ED.dup){ED.dup=1;return toast('Schon automatisch eingetragen. Nochmal tippen für einen zweiten Kauf')}
+  manLog(pKey(p),p.name,y.q,y.c,d);bookBuy(p,{d:d,q:y.q,c:y.c,pr:y.pr});persist();close();render(true);toast('Gespeichert')}
 function lotEdit(isin,name,dq,dc){if(!isin)return;etfLots();var L=S.lots[isin]=S.lots[isin]||[],z=L[L.length-1];(S.lotN=S.lotN||{})[isin]=name;
   if(dq>0){var k=dc>0?dc/dq:null;if(z&&z.d===today()&&z.k!=null&&k!=null){z.k=(z.k*z.q+dc)/(z.q+dq);z.q+=dq}else L.push(k!=null?{d:today(),q:dq,k:k}:{d:today(),q:dq})}else if(dq<0&&z&&z.d===today()){z.q+=dq;if(z.q<1e-9)L.pop()}}
 function divOf(i,lots,sold){var t=0,o=0;(DV[i]||[]).forEach(function(v){lots.forEach(function(l){if(l.d<v[0]&&v[0]<=sold){t+=l.q*v[2];if(v[1]<=(S.irrSince||''))o+=l.q*v[2]}})});return {d:Math.round(t*100)/100,o:Math.round(o*100)/100}}
@@ -848,7 +902,7 @@ function save(){
   if(e.type==='sale'){var name=v('fName');if(!name)return toast('Bitte ein Wertpapier eingeben');var o={date:v('fDate')||today(),name:name,amt:saleAmt(),note:v('fNote'),cat:v('fCat')};
     if(!e.id){dvCalc();var i=ED.isin;if(i){var sq=numIn(v('fSold'));if(!sq||sq<0)return toast('Bitte die verkauften Stücke eingeben');if(sq>lotSum(i)+eps(lotSum(i)))return toast('Nur '+numOut(lotSum(i))+' Stück im Bestand');if(ED.auto)o.amt=Math.round((ED.auto.g-ED.dv.d)*100)/100;else if($('manB').hidden)return toast('Bitte den Verkaufspreis eingeben');else if(o.amt==null)return toast('Bitte Gewinn oder Verlust eingeben');if(ED.auto)o.vk={q:sq,p:ED.auto.p,c:ED.auto.c};if(i.indexOf('c:')===0){o.cd=coinSell(i,sq,ED.auto.p,o.date);upsert(S.sales,null,o);persist();close();render(true);return toast('Gespeichert')}var tl=lotTake(i,sq);var dp=posSell(i,sq);if(dp)o.dp=dp;o.dv={i:i,l:tl,d:ED.dv.d,o:ED.dv.o};o.amt=Math.round((o.amt+ED.dv.d)*100)/100;o.note=dvNote(o.note,ED.dv.d);lotDrop(i,sq)}}
     upsert(S.sales,e.id,o)}
-  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;if(e.sec==='etfs')p.target=numIn(v('fTgt'));led(oldP?oldP.isin:'',oldP?-oldP.qty:0,-oldC);led(p.isin,p.qty,cost);lotEdit(p.isin,n,p.qty-(oldP&&oldP.isin===p.isin?oldP.qty:0),cost-(oldP&&oldP.isin===p.isin?oldC:0));upsert(S[e.sec],e.id,p);addFlow(oldC-cost)}
+  else if(e.type==='pos'){var oldP=e.id?S[e.sec].find(function(x){return x.id===e.id}):null,oldC=oldP?oldP.cost:0,oldQ=oldP?oldP.qty:0;var n=v('fName');if(!n)return toast('Bitte einen Namen eingeben');var cost=numIn(v('fCost'));if(cost==null)return toast('Bitte die Ausgaben eingeben');var p={name:n,qty:numIn(v('fQty'))||0,cost:cost,buys:v('fBuys'),value:numIn(v('fVal')),isin:v('fIsin').toUpperCase()};if(e.sec==='quality')p.target=numIn(v('fTgt'))||0;if(e.sec==='etfs')p.target=numIn(v('fTgt'));led(oldP?oldP.isin:'',oldP?-oldP.qty:0,-oldC);led(p.isin,p.qty,cost);lotEdit(p.isin,n,p.qty-(oldP&&oldP.isin===p.isin?oldP.qty:0),cost-(oldP&&oldP.isin===p.isin?oldC:0));upsert(S[e.sec],e.id,p);var np=e.id?S[e.sec].find(function(x){return x.id===e.id}):S[e.sec][S[e.sec].length-1];manLog(pKey(np),n,p.qty-(oldQ||0),cost-oldC);addFlow(oldC-cost)}
   else if(e.type==='cry'){var c=v('fName'),q=numIn(v('fQty')),k=numIn(v('fCost'));if(!c||q==null||k==null)return toast('Coin, Anzahl und Ausgaben ausfüllen');var pr=numIn(v('fPrice'));upsert(S.crypto,e.id,{coin:c,qty:q,cost:k,price:pr!=null?pr:(q?k/q:0),date:v('fDate'),note:v('fNote')})}
   else if(e.type==='ms'){var a=numIn(v('fA'));if(a==null)return toast('Bitte einen Betrag eingeben');var o={amount:a,date:v('fD')};if($('fR'))o.reached=v('fR')||null;upsert(S.milestones,e.id,o)}
   else if(e.type==='tg'){var tn=v('fA'),tz=numIn(v('fD'));if(!tn||tz==null)return toast('Name und Zielkurs ausfüllen');upsert(S.targets,e.id,{name:tn,target:tz})}
@@ -871,6 +925,7 @@ var A={
   mid:function(){goTab(isMid(ui.tab)?(ui.tab==='home'?'depot':'home'):ui.mid)},
   gotoMs:function(){ui.tab='goals';render();var el=$('msCard');if(el){el.scrollIntoView({block:'start'});document.querySelector('main').scrollTop-=12}},
   saleNew:function(){saleForm(null)},
+  buySet:function(){buySet()},
   buyNew:function(){buyNew()},
   buyPick:function(b){ED.pick=b.dataset.id||null;buyDraw();if(ED.pick)$('kPr').focus()},
   saleCat:function(b){ED.cat=b.dataset.c;ED.pick=null;pickDraw()},
@@ -962,7 +1017,7 @@ function offerImport(d){
   if(d.type==='irr'){S.irrFlows=d.flows;S.irrSince=d.since;persist();render(true);toast('IZF-Daten übernommen');return}
   sheet('<h3>Daten übernehmen?</h3><p>'+(d.sales||[]).length+' Verkäufe, '+((d.etfs||[]).length+(d.quality||[]).length+(d.sell||[]).length)+' Positionen und '+(d.crypto||[]).length+' Krypto-Käufe aus deiner Tabelle übernehmen?</p><p class="hint">Vorhandene Daten in der App werden dabei ersetzt.</p><div class="btns"><button class="btn" id="impNo">Abbrechen</button><button class="btn pri" id="impYes">Übernehmen</button></div>');
   $('impNo').onclick=close;
-  $('impYes').onclick=function(){try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}if(!d.irrFlows&&S.irrFlows){d.irrFlows=S.irrFlows;d.irrSince=S.irrSince}S=fix(d);persist();close();ui.tab='home';render();toast('Daten übernommen')};
+  $('impYes').onclick=function(){try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}if(!d.irrFlows&&S.irrFlows){d.irrFlows=S.irrFlows;d.irrSince=S.irrSince}['sk','bd','bm'].forEach(function(k){if(d[k]==null&&S[k]!=null)d[k]=S[k]});S=fix(d);persist();close();ui.tab='home';render();toast('Daten übernommen')};
 }
 
 /* ---------- Start ---------- */
@@ -975,9 +1030,9 @@ readImport().then(function(d){pendingImport=d;return window.FB}).then(function(a
   var first=true;
   api.watch(function(snap){
     var r=snap.exists()?unpack(snap.data()):null;
-    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx','korr','lots','lotN'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx','korr','lots','lotN','sk','bd','bm'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
     else if(first&&(!r||(S.mod||0)>(r.mod||0))&&S.mod){CLOUD.dirty=true;cloudPush()}
-    if(!snap.metadata.fromCache){CLOUD.full=true;if(CLOUD.state!=='an'&&CLOUD.state!=='fehler'){CLOUD.state='an';if($('sheet').hidden)render(true)}}
+    if(!snap.metadata.fromCache){if(!CLOUD.full){CLOUD.full=true;setTimeout(buyRun,50)}if(CLOUD.state!=='an'&&CLOUD.state!=='fehler'){CLOUD.state='an';if($('sheet').hidden)render(true)}}
     if(first){first=false;offerImport(pendingImport)}
     if(!CLOUD.priced){CLOUD.priced=true;ensureIsin();loadPrices()}
     if($('sheet').hidden)render(true);
