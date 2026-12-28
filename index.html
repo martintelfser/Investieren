@@ -674,7 +674,7 @@ function saleForm(x){if(!x)return saleNew();if(x.vk&&(x.dv||x.cd))return saleVie
 }
 /* Alte Verkäufe: nachgetragene Preise (q Stück, e Erlös, c Einkauf, d Dividende); der gespeicherte Betrag bleibt maßgeblich */
 function hvDraw(){var h=ED&&ED.hv,b=$('hvB');if(!h||!b)return;var a=saleAmt(),r=a==null?0:Math.round((a-h.e+h.c-h.d)*100)/100,x=numOut(h.q)+' × ';
-  b.innerHTML=boxRow('Verkauf','+'+eur(h.e),x+pxF(Math.round(h.e/h.q*1e4)/1e4,3))+boxRow('Einkauf','−'+eur(h.c),x+pxF(h.c/h.q))+(h.d?boxRow('Dividende','+'+eur(h.d)):'')+(Math.abs(r)>=.05?boxRow('Sonstiges',(r>0?'+':'−')+eur(Math.abs(r))):'')+boxRes(a)}
+  b.innerHTML=boxRow('Einkauf','−'+eur(h.c),x+pxF(h.c/h.q))+boxRow('Verkauf','+'+eur(h.e),x+pxF(Math.round(h.e/h.q*1e4)/1e4,3))+(h.d?boxRow('Dividende','+'+eur(h.d)):'')+(Math.abs(r)>=.05?boxRow('Sonstiges',(r>0?'+':'−')+eur(Math.abs(r))):'')+boxRes(a)}
 function boxRow(x,y,z){return '<div class="row"><span class="soft">'+x+(z?' <span class="num" style="font-size:13px">'+z+'</span>':'')+'</span><span class="num">'+y+'</span></div>'}
 function boxRes(g){return '<div class="row res"><b>'+(g==null?'Gewinn / Verlust':g>=0?'Gewinn':'Verlust')+'</b><b class="num '+(g==null?'soft':g>=0?'pos':'neg')+'">'+(g==null?'–':sgn(g))+'</b></div>'}
 /* Neuer Verkauf: Kategorie, Position antippen, Preis und Stücke, Vorschau */
@@ -742,7 +742,7 @@ function dvBox(){var i=ED.pick&&ED.pick!=='x'?ED.pick:null,b=$('auB');ED.isin=i;
   if(c==null){$('manB').hidden=false;var a=saleAmt();b.innerHTML=ro('Dividende',eur(r.d))+res(a==null?null:a+r.d);return} /* Kaufpreis unbekannt: Betrag von Hand */
   var ek=ro('Einkauf','−'+eur(c),numOut(q)+' × '+pxF(c/q));if(pr==null||pr<0){b.innerHTML=ek+res(null);return}
   var er=Math.round(q*pr*100)/100,g=Math.round((er-c+r.d)*100)/100,x=posCut(i,q);ED.auto={g:g,q:q,p:pr,c:c};
-  b.innerHTML=ro('Verkauf','+'+eur(er),numOut(q)+' × '+pxF(pr,6))+ek+(r.d?ro('Dividende','+'+eur(r.d)):'')+res(g)+(x?'<div class="hint num">'+(x.all?(ED.sim?'Vollständig verkauft':'Wird aus dem Depot entfernt'):'Im Depot bleiben '+numOut(Math.round((x.p.qty-x.q)*1e8)/1e8)+' Stück')+'</div>':'')}
+  b.innerHTML=ek+ro('Verkauf','+'+eur(er),numOut(q)+' × '+pxF(pr,6))+(r.d?ro('Dividende','+'+eur(r.d)):'')+res(g)+(x?'<div class="hint num">'+(x.all?(ED.sim?'Vollständig verkauft':'Wird aus dem Depot entfernt'):'Im Depot bleiben '+numOut(Math.round((x.p.qty-x.q)*1e8)/1e8)+' Stück')+'</div>':'')}
 /* Verkauf im Depot abziehen; dp am Verkauf merkt sich, was beim Löschen zurückkommt. Schon von Hand abgezogene Stücke zählen nicht doppelt */
 function posCut(i,q){var p=posOf(i);if(!p)return null;var d=Math.min(p.qty,q-Math.max(0,lotSum(i)-p.qty));if(!(d>eps(lotSum(i))))return null;
   var c=saleCost(i,q);c=c==null?p.cost*d/p.qty:c*d/q;var all=p.qty-d<=eps(p.qty);if(all)c=p.cost;c=Math.round(Math.min(c,p.cost)*100)/100;return {p:p,q:d,c:c,all:all}}
