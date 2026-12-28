@@ -81,7 +81,13 @@ h2.hd{display:flex;align-items:center;gap:10px;justify-content:flex-start}h2.hd>
 .cico{display:inline-flex;align-items:center;gap:7px}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 6px;font-size:13px;font-weight:700}
 .srch{position:relative;margin-bottom:12px}.srch .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soft);width:18px;height:18px}.srch input{padding-left:38px}
-#pfB{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff;font-size:24px;line-height:1}#pfB svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#pfL .row{width:100%;padding:13px 0;position:relative;overflow:hidden}#pfL .row:first-child{border-top:0}#pfL div.row{cursor:default}
+#pfB{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff;font-size:24px;line-height:1}#pfB svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sheet.pg{background:var(--bg);align-items:stretch}#sheet.pg .p{max-width:none;max-height:none;height:100%;border-radius:0;padding:0 0 calc(20px + env(safe-area-inset-bottom));background:var(--bg)}#sheet.pg header h1{height:auto}
+.pfH{min-height:44px;display:flex;align-items:center;gap:8px}.pfH button{width:44px;height:44px;margin-left:-10px;display:grid;place-items:center}.pfH svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pfK{text-align:center;padding:26px 0 24px}.pfA{width:72px;height:72px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:29px;font-weight:700;background:light-dark(#EEEDFE,#2A2560);color:var(--acc)}.pfK b{display:block;overflow-wrap:anywhere}.pfK span{font-size:14px}.pfK .ico,.pfC .ico{margin:0}.pfK span .ico{width:15px;height:15px;vertical-align:-2px}
+.pfT{font-size:14px;font-weight:600;color:var(--soft);margin:0 4px 6px}.pfE{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 0}.pfE+.pfE{border-top:1px solid var(--line)}.pfE b,.pfE small{display:block}.pfE small{font-size:14px;color:var(--soft)}
+.pfC{width:46px;height:46px;border-radius:50%;flex:none;position:relative;display:grid;place-items:center;background:light-dark(#EEEDFE,#2A2560);color:var(--acc)}.pfC>.ico{width:23px;height:23px}.pfC em{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;border:2px solid var(--card);background:var(--pos);color:var(--card);display:grid;place-items:center;font:700 12px/1 sans-serif}.pfC em.w{background:#d97706}.pfC em svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.pfX{position:relative;overflow:hidden}.pfX .btn{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.pfX .ico{margin:0}
 #hSub[hidden]{display:none!important}#hSub{display:block;text-align:center;font-size:12.5px;color:var(--soft);padding:10px 0 0}#hSub .ico{width:14px;height:14px}
 .btn .ico{margin-right:4px}
 .add{font-size:14px;color:var(--acc);font-weight:700;min-height:36px;padding:0 4px}
@@ -399,7 +405,7 @@ function histDraw(){var c=$('histC');if(c)c.innerHTML=histIn()}
 function histIn(){
   var tf=ui.hv||'m',t=T(),ren=(ui.hm||'r')==='r',sw=function(c,A,B){return '<div class="'+c+'" role="group" aria-label="Anzeige"><button data-a="hMode" data-m="w" class="'+(ren?'':'on')+'" aria-pressed="'+!ren+'">'+A+'</button><button data-a="hMode" data-m="r" class="'+(ren?'on':'')+'" aria-pressed="'+ren+'">'+B+'</button></div>'};
   var h='<div class="hh">'+hd('chart','Depotverlauf')+sw('hsw','Wert','Rendite')+'</div>';
-  if(!S.hist)return h+'<div class="big num" style="font-size:24px">'+eur0(t.value)+'</div><p class="hint">Der Verlauf erscheint, sobald du oben rechts im Profil bei „Datei importieren“ die Verlaufsdatei geöffnet hast.</p>';
+  if(!S.hist)return h+'<div class="big num" style="font-size:24px">'+eur0(t.value)+'</div><p class="hint">Der Verlauf erscheint, sobald du oben rechts im Profil bei „Importieren“ die Verlaufsdatei geöffnet hast.</p>';
   var ok=PR.asOf&&hNeed(tf),seg='<div class="hseg" role="group" aria-label="Zeitraum">'+HTF.map(function(x){return '<button class="'+(x[0]===tf?'on':'')+'" data-a="hTf" data-tf="'+x[0]+'" aria-pressed="'+(x[0]===tf)+'" aria-label="'+x[2]+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>',top=function(r){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="num" style="font-size:24px">'+eur0(t.value)+'</b>'+r+'</div><div class="hleg"><span><i style="border-top:2.5px solid var(--acc)"></i>Marktwert</span><span><i style="border-top:2px dotted var(--soft)"></i>Eingezahlt</span></div>'};
   if(!ok){HS=null;return h+top('')+'<div class="chmsg" style="height:auto;aspect-ratio:340/212">Verlauf wird geladen …</div>'+seg}
   var P=histPts(tf),G=histGain(P),sg=G.g>=0?'+':'−';
@@ -706,7 +712,7 @@ if(history.state&&history.state.sheet){navSkip=true;history.back()}
 window.addEventListener('popstate',function(){var open=!$('sheet').hidden;
   if(navSkip){navSkip=false;if(open)history.pushState({sheet:1},'');return}
   if(open)close(true)});
-function sheet(html){var was=!$('sheet').hidden;$('sheetP').innerHTML=html;$('sheet').hidden=false;$('sheetP').scrollTop=0;
+function sheet(html,pg){var was=!$('sheet').hidden;$('sheet').className=pg?'pg':'';$('sheetP').innerHTML=html;$('sheet').hidden=false;$('sheetP').scrollTop=0;
   if(!was&&!navSkip)history.pushState({sheet:1},'')}
 function close(viaBack){var was=!$('sheet').hidden;$('sheet').hidden=true;ED=null;CH=null;
   if(was&&viaBack!==true&&!navSkip){navSkip=true;history.back()}}
@@ -833,13 +839,15 @@ function buyAsk(o){var b=o.b,m=o.m,V=b.v,r=function(t,q,c,d){return boxRow(t,num
     m.u=1;S.bd[b.i]={s:b.s,q:b.q,d:b.d,a:0};persist();close();render(true);buyRun()};
   $('bqN').onclick=function(){m.u=1;persist();close();buyRun()}}
 /* ---------- Profil: Sicherung, Import, Export ---------- */
-function prof(){var on=CLOUD.state==='an',t=function(i,c,n,r,a,x){return '<'+(x?'label for="impFile"':a?'button data-a="'+a+'"':'div')+' class="row">'+itl(i,c)+'<span class="l"><div class="t">'+n+'</div></span>'+(r||'')+(x||'')+'</'+(x?'label':a?'button':'div')+'>'},
-    st=BUY&&BUY.ok&&BUY.t?'<span class="num pos">'+new Date(BUY.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span>':'<span class="soft">'+(S.sk?'wartet':'einrichten')+'</span>';
-  sheet('<h3>Profil</h3><div id="pfL">'+t('user','v',esc(CLOUD.email||'Nicht angemeldet'),'<span class="'+(on?'pos':'soft')+'">'+(on?'gesichert':'nur hier')+'</span>')
-   +t('wallet','v','Scalable',st,'buySet')
-   +t('world','v','Länder und Branchen',ctDate()?'<span class="num pos">'+esc(ctDate())+'</span>':'<span class="soft">–</span>')
-   +t('upload','b','Datei importieren','','','<input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none">')
-   +t('dl','b','Sicherung herunterladen','','expo')+'</div>')}
+function prof(){var ok='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',on=CLOUD.state==='an',iso=function(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)},
+  /* n = Tage her; ab lim Tagen Warnzeichen statt Häkchen */
+  when=function(d,uhr){var n=dayN(today())-dayN(iso(d)),h=uhr?', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'',t=d.toLocaleDateString('de-DE',{day:'numeric',month:'long'});return {n:n,t:n<=0?'Heute'+h:n===1?'Gestern'+h:t+', vor '+n+' Tagen'}},
+  e=function(i,n,w,lim,a){return '<'+(a?'button data-a="'+a+'"':'div')+' class="pfE"><span class="pfC">'+ic(i)+(w?'<em'+(w.n>lim?' class="w">!':'>'+ok)+'</em>':'')+'</span><span><b>'+n+'</b><small class="num">'+(w?w.t:a?'Einrichten':'Noch kein Abruf')+'</small></span></'+(a?'button':'div')+'>'},
+  c=ctDate(),cd=c?c.split('.'):null,m=CLOUD.email||'';
+  sheet('<header><div class="wrap pfH"><button id="pfZ" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Profil</h1></div></header><div class="wrap" style="padding:0 16px"><div class="pfK"><div class="pfA">'+(m?esc(m[0].toUpperCase()):ic('user'))+'</div><b>'+esc(m||'Nicht angemeldet')+'</b><span class="'+(on?'pos':'neg')+'">'+(on?ic('check')+' Gesichert':m?'Nicht gesichert':'Nur auf diesem Gerät')+'</span></div>'
+   +'<div class="pfT">Letzte Aktualisierung</div><div class="card" style="padding:2px 14px;margin:0">'+e('wallet','Käufe und Verkäufe',BUY&&BUY.ok&&BUY.t?when(new Date(BUY.t),1):null,5,S.sk?'':'buySet')+e('world','Länder und Branchen',cd?when(new Date(+cd[2],cd[1]-1,+cd[0],12)):null,40)+'</div>'
+   +'<div class="btns pfX"><label class="btn" for="impFile">'+ic('upload')+'Importieren</label><button class="btn pri" data-a="expo">'+ic('dl')+'Sichern</button><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;flex:none;min-height:0;padding:0;pointer-events:none"></div></div>',1);
+  $('pfZ').onclick=function(){close()}}
 /* Sicherungsdatei: alles außer dem Schlüssel */
 function expo(){var d=Object.assign({},S,{type:'backup',am:today()});delete d.sk;var a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=u;a.download='Investieren Sicherung '+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('Sicherung gespeichert')}
 function buySet(){if(!CLOUD.full){toast('Dafür muss die Sicherung verbunden sein');return}
