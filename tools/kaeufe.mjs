@@ -1,4 +1,4 @@
-// Verschlüsselt neue Käufe für die App "Investieren" (buys.json).
+// Verschlüsselt neue Käufe und Verkäufe für die App "Investieren" (buys.json).
 // Aufruf: node tools/kaeufe.mjs <holdings.json> <transactions.json> [weitere Transaktionsdateien]
 // Nur der Besitzer des privaten Schlüssels (liegt in der App) kann buys.json lesen. Das Skript gibt keine Bestände oder Beträge aus.
 import {readFileSync, writeFileSync} from "node:fs";
@@ -18,20 +18,43 @@ if (last.page?.nextCursor) throw new Error("Es fehlen weitere Seiten (nextCursor
 const min = [key.since, day(Date.now() - 90 * 864e5)].sort()[1];
 const der = n => /turbo|mini-?\s?future|knock|optionsschein|faktor/i.test(n);
 const etf = n => /\((acc|dist)\)|ucits|\betfs?\b|^(ishares|xtrackers|amundi|lyxor|vanguard|spdr|invesco|wisdomtree|vaneck)\b/i.test(n);
-const B = []; let partial = 0;
+const B = [], V = []; let partial = 0;
+const dist = {}, swap = new Set(), cash = (t, f) => t.status === "SETTLED" && !t.isCancellation && f;
 for (const t of seen.values()) {
-  const s = t.security; if (t.kind !== "security" || !s || s.side !== "BUY" || t.currency !== "EUR") continue;
-  if (day(t.lastEventAt) < min) continue;
-  const q = Number(s.quantity), c = -Number(s.amount);
-  if (t.status === "CANCELLED" && c > 0) { partial++; continue; }
-  if (!["SETTLED", "FILLED"].includes(t.status) || t.isCancellation || t.id.startsWith("CANCEL-") || seen.has("CANCEL-" + t.id)) continue;
-  if (!(q > 0) || !(c > 0) || !/^[A-Z]{2}[A-Z0-9]{10}$/.test(s.isin)) continue;
-  const n = String(t.description).trim();
-  B.push({i: t.id, s: s.isin, n, k: der(n) ? "d" : etf(n) ? "e" : "a", d: day(t.lastEventAt), q, c: Math.round(c * 100) / 100, h: held[s.isin] || 0});
+  if (cash(t, t.cash?.transactionType === "DISTRIBUTION" && t.cash.relatedIsin)) dist[t.cash.relatedIsin] = (dist[t.cash.relatedIsin] || 0) + Number(t.cash.amount);
+  if (t.nonTradeSecurity?.transactionType === "SWAP_OUT") swap.add(t.nonTradeSecurity.isin);
 }
-B.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-// Feste Größe, damit die Dateigröße nichts über die Zahl der Käufe verrät
-let txt = JSON.stringify({t: Date.now(), b: B}); const n = enc.encode(txt).length, size = Math.ceil((n + 1) / 16384) * 16384; txt += " ".repeat(size - n);
+// Stornos: per Kennung oder, wenn die Kennung fehlt, die letzte gleiche Buchung davor
+const gone = new Set(), X = [];
+for (const t of [...seen.values()].filter(t => t.id.startsWith("CANCEL-") && t.security)) {
+  const id = t.id.slice(7), m = seen.get(id) ?? [...seen.values()].filter(u => !u.isCancellation && !gone.has(u.id) && u.status === "SETTLED" && u.security && u.security.isin === t.security.isin && u.security.side === t.security.side && Number(u.security.quantity) === Number(t.security.quantity) && Number(u.security.amount) === -Number(t.security.amount) && u.lastEventAt < t.lastEventAt).sort((a, b) => a.lastEventAt < b.lastEventAt ? 1 : -1)[0];
+  if (m) { gone.add(m.id); X.push({i: m.id, s: m.security.isin, n: String(m.description).trim(), q: Number(m.security.quantity)}); }
+}
+const kind = n => der(n) ? "d" : etf(n) ? "e" : "a";
+for (const t of seen.values()) {
+  // Knock-out: Derivat wird gegen einen Restwert ausgebucht
+  const x = t.nonTradeSecurity, dn = String(t.description).trim();
+  if (x && x.transactionType === "SWAP_OUT" && der(dn) && t.status === "SETTLED" && !t.isCancellation && !t.id.startsWith("CANCEL-") && !seen.has("CANCEL-" + t.id) && day(t.lastEventAt) >= min) {
+    const d = day(t.lastEventAt), a = dist[x.isin] ?? Math.abs(Number(x.amount));
+    if (Number(x.quantity) > 0) V.push({i: "KO-" + x.isin, s: x.isin, n: dn, k: "d", d, z: Math.max(Date.parse(t.lastEventAt), Date.parse(d + "T21:00:00Z")) / 6e4 | 0, q: Number(x.quantity), c: Math.round(a * 100) / 100, o: 1});
+    continue;
+  }
+  // Knock-out, bei dem Scalable nur den Restwert bucht: q 0 = ganze Position
+  if (cash(t, t.cash?.transactionType === "DISTRIBUTION" && t.cash.relatedIsin && der(dn)) && !swap.has(t.cash.relatedIsin) && !held[t.cash.relatedIsin] && day(t.lastEventAt) >= min) {
+    const d = day(t.lastEventAt); V.push({i: "KO-" + t.cash.relatedIsin, s: t.cash.relatedIsin, n: dn, k: "d", d, z: Math.max(Date.parse(t.lastEventAt), Date.parse(d + "T21:00:00Z")) / 6e4 | 0, q: 0, c: Math.round(dist[t.cash.relatedIsin] * 100) / 100, o: 1}); continue;
+  }
+  const s = t.security; if (t.kind !== "security" || !s || !["BUY", "SELL"].includes(s.side) || t.currency !== "EUR") continue;
+  if (day(t.lastEventAt) < min) continue;
+  const q = Number(s.quantity), c = Number(s.amount) * (s.side === "BUY" ? -1 : 1);
+  if (t.status === "CANCELLED" && c > 0) { partial++; continue; }
+  if (!["SETTLED", "FILLED"].includes(t.status) || t.isCancellation || t.id.startsWith("CANCEL-") || gone.has(t.id)) continue;
+  if (!(q > 0) || !(c > 0) || !/^[A-Z]{2}[A-Z0-9]{10}$/.test(s.isin)) continue;
+  const o = {i: t.id, s: s.isin, n: dn, k: kind(dn), d: day(t.lastEventAt), z: Date.parse(t.lastEventAt) / 6e4 | 0, q, c: Math.round(c * 100) / 100};
+  if (s.side === "BUY") B.push({...o, h: held[s.isin] || 0}); else V.push(o);
+}
+B.sort((a, b) => a.z - b.z); V.sort((a, b) => a.z - b.z);
+// Feste Größe, damit die Dateigröße nichts über die Zahl der Buchungen verrät
+let txt = JSON.stringify({t: Date.now(), b: B, v: V, x: X}); const n = enc.encode(txt).length, size = Math.ceil((n + 1) / 16384) * 16384; txt += " ".repeat(size - n);
 const pub = await S.importKey("raw", Buffer.from(key.pub, "base64"), {name: "ECDH", namedCurve: "P-256"}, false, []);
 const eph = await S.generateKey({name: "ECDH", namedCurve: "P-256"}, true, ["deriveBits"]);
 const bits = await S.deriveBits({name: "ECDH", public: pub}, eph.privateKey, 256), iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
