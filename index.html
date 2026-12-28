@@ -81,7 +81,8 @@ h2.hd{display:flex;align-items:center;gap:10px;justify-content:flex-start}h2.hd>
 .cico{display:inline-flex;align-items:center;gap:7px}
 .mhead{display:flex;justify-content:space-between;align-items:center;margin:12px 4px 6px;font-size:13px;font-weight:700}
 .srch{position:relative;margin-bottom:12px}.srch .ico{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--soft);width:18px;height:18px}.srch input{padding-left:38px}
-#hSub{display:block;text-align:center;font-size:12.5px;color:var(--soft);padding:10px 0 0}#hSub .ico{width:14px;height:14px}
+#pfB{margin-left:auto;flex:none;width:44px;height:44px;border-radius:50%;padding:0;display:grid;place-items:center;background:rgba(255,255,255,.18);color:#fff;font-size:24px;line-height:1}#pfB svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#pfL .row{width:100%;padding:13px 0;position:relative;overflow:hidden}#pfL .row:first-child{border-top:0}#pfL div.row{cursor:default}
+#hSub[hidden]{display:none!important}#hSub{display:block;text-align:center;font-size:12.5px;color:var(--soft);padding:10px 0 0}#hSub .ico{width:14px;height:14px}
 .btn .ico{margin-right:4px}
 .add{font-size:14px;color:var(--acc);font-weight:700;min-height:36px;padding:0 4px}
 input,select,textarea{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px}
@@ -112,7 +113,7 @@ svg.ch text{fill:var(--soft);font-size:11px}
 </head>
 <body>
 <div id="app">
- <header><div class="wrap hwrap"><button class="logo" data-a="tab" data-t="home" aria-label="Zur Übersicht"><img src="icon2-192.png" alt="" width="42" height="42"></button><h1 id="hTitle">Übersicht</h1></div></header>
+ <header><div class="wrap hwrap"><button class="logo" data-a="tab" data-t="home" aria-label="Zur Übersicht"><img src="icon2-192.png" alt="" width="42" height="42"></button><h1 id="hTitle">Übersicht</h1><button id="pfB" data-a="prof" aria-label="Profil"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="3.7"/><path d="M4.8 20c.6-4 3.5-6 7.2-6s6.6 2 7.2 6"/></svg></button></div></header>
  <main><div class="wrap" id="view"></div><div class="wrap"><small id="hSub">&nbsp;</small></div></main>
  <nav id="nav"></nav>
 </div>
@@ -334,7 +335,9 @@ function bdCard(){if(!CT||!CT.companies)return '';var L=bdItems(),tot=T().value|
   if(L.length>10)h+='<button class="ltog" data-a="bdAll" aria-expanded="'+al+'">'+(al?'Weniger anzeigen':'Alle '+L.length+' anzeigen')+'<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(al?'M6 15l6-6 6 6':'M6 9l6 6 6-6')+'"/></svg></button>';
   return h+'</div>'}
 function bdDraw(){var c=$('bdCard');if(c)c.outerHTML=bdCard()}
-function standLine(){var k=function(d){return d.split('.').reverse().join('')},e=CT?[CT.checked,CT.sectorChecked,CT.holdingsChecked].filter(Boolean).sort(function(x,y){return k(x)<k(y)?-1:1})[0]:null,l=[];
+/* ältester Stand von Ländern, Branchen und Firmen */
+function ctDate(){var k=function(d){return d.split('.').reverse().join('')};return CT?[CT.checked,CT.sectorChecked,CT.holdingsChecked].filter(Boolean).sort(function(x,y){return k(x)<k(y)?-1:1})[0]||null:null}
+function standLine(){var e=ctDate(),l=[];
   if(PR.asOf)l.push('Kurse vom '+esc(PR.asOf));if(e)l.push('ETF-Daten (Länder, Branchen, Firmen) vom '+esc(e));return l.length?'<p class="hint" style="text-align:center;margin:4px 0 0">'+l.join('<br>')+'</p>':''}
 function vAnalyse(){var h=anCards();return h?h+standLine():'<div class="card"><b>Noch keine Daten</b><p class="hint">Trag unter Depot deine Positionen ein.</p></div>'}
 function anCards(){return ringCard('pos')+bdCard()+ringCard('reg')+ringCard('bra')+winCard()}
@@ -396,7 +399,7 @@ function histDraw(){var c=$('histC');if(c)c.innerHTML=histIn()}
 function histIn(){
   var tf=ui.hv||'m',t=T(),ren=(ui.hm||'r')==='r',sw=function(c,A,B){return '<div class="'+c+'" role="group" aria-label="Anzeige"><button data-a="hMode" data-m="w" class="'+(ren?'':'on')+'" aria-pressed="'+!ren+'">'+A+'</button><button data-a="hMode" data-m="r" class="'+(ren?'on':'')+'" aria-pressed="'+ren+'">'+B+'</button></div>'};
   var h='<div class="hh">'+hd('chart','Depotverlauf')+sw('hsw','Wert','Rendite')+'</div>';
-  if(!S.hist)return h+'<div class="big num" style="font-size:24px">'+eur0(t.value)+'</div><p class="hint">Der Verlauf erscheint, sobald du unter Ziele bei „Daten-Datei importieren“ die Verlaufsdatei geöffnet hast.</p>';
+  if(!S.hist)return h+'<div class="big num" style="font-size:24px">'+eur0(t.value)+'</div><p class="hint">Der Verlauf erscheint, sobald du oben rechts im Profil bei „Datei importieren“ die Verlaufsdatei geöffnet hast.</p>';
   var ok=PR.asOf&&hNeed(tf),seg='<div class="hseg" role="group" aria-label="Zeitraum">'+HTF.map(function(x){return '<button class="'+(x[0]===tf?'on':'')+'" data-a="hTf" data-tf="'+x[0]+'" aria-pressed="'+(x[0]===tf)+'" aria-label="'+x[2]+'"><span>'+x[1]+'</span></button>'}).join('')+'</div>',top=function(r){return '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b class="num" style="font-size:24px">'+eur0(t.value)+'</b>'+r+'</div><div class="hleg"><span><i style="border-top:2.5px solid var(--acc)"></i>Marktwert</span><span><i style="border-top:2px dotted var(--soft)"></i>Eingezahlt</span></div>'};
   if(!ok){HS=null;return h+top('')+'<div class="chmsg" style="height:auto;aspect-ratio:340/212">Verlauf wird geladen …</div>'+seg}
   var P=histPts(tf),G=histGain(P),sg=G.g>=0?'+':'−';
@@ -471,7 +474,7 @@ function saleList(){
 
 
 /* ---------- Symbole ---------- */
-var ICO={lock:['M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z','M8 11V8a4 4 0 0 1 8 0v3'],wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
+var ICO={user:['M12 4.5a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4z','M4.8 20c.6-4 3.5-6 7.2-6s6.6 2 7.2 6'],dl:['M12 4v11m-4.5-4.5L12 15l4.5-4.5','M5 19h14'],lock:['M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z','M8 11V8a4 4 0 0 1 8 0v3'],wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
 donut:['M10 3.2A9 9 0 1 0 20.8 14a1 1 0 0 0-1-1H16a4.1 4.1 0 1 1-5-5V4a.9.9 0 0 0-1-.8','M15 3.5A9 9 0 0 1 20.5 9H16a9 9 0 0 0-1-1V3.5'],
 coins:['M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3z','M9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4','M3 6c0 1.07 1.14 2.06 3 2.6 1.86.54 4.14.54 6 0 1.86-.54 3-1.53 3-2.6 0-1.07-1.14-2.06-3-2.6-1.86-.54-4.14-.54-6 0C4.14 3.94 3 4.93 3 6z','M3 6v10c0 .89.77 1.73 3 2.5','M3 11c0 .89.77 1.73 3 2.5'],
 flag:['M5 5a5 5 0 0 1 7 0 5 5 0 0 0 7 0v9a5 5 0 0 1-7 0 5 5 0 0 0-7 0V5z','M5 21v-7'],
@@ -584,8 +587,6 @@ function vGoals(){
   neg.forEach(function(p){h+='<div class="row"><span>'+esc(p.name)+'</span><span class="num neg">'+eur(val(p)-p.cost)+'</span></div>'});
   h+=neg.length?'<div class="row"><b>Verrechenbarer Verlust</b><b class="num neg">'+eur(nl)+'</b></div><p class="hint num">Bei 26 % entspricht das bis zu '+eur(-nl*0.26)+' Steuerersparnis, sofern genug Aktiengewinne da sind.</p>':'<p class="hint">Keine Aktie liegt 400 € oder mehr im Minus.</p>';
   h+='<div class="noteh"><span>Notiz</span><button class="noteb" data-a="noteEdit" aria-label="Notiz bearbeiten">'+ic('pencil')+'</button></div><div class="notet">'+(S.taxNote?esc(S.taxNote):'<span class="hint">Noch keine Notiz</span>')+'</div></div>';
-  if(!S.sk)h+='<button class="card row" data-a="buySet" style="width:100%;padding:14px 16px">'+itl('wallet','v')+'<span class="l"><div class="t">Käufe aus Scalable</div></span><b class="'+(BUY&&BUY.ok?'pos':'soft')+'">'+(BUY&&BUY.ok?'aktiv':'einrichten')+'</b></button>';
-  h+='<div class="card" style="position:relative;overflow:hidden">'+hd('upload','Daten-Datei importieren')+'<p class="hint">Für Dateien, die Claude dir schickt (z. B. Kaufdaten). Es wird nur ergänzt, was in der Datei steht.</p><label class="btn block" for="impFile" style="display:flex;align-items:center;justify-content:center">Datei auswählen</label><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none"></div>';
   return h;
 }
 
@@ -624,6 +625,7 @@ function render(keep){
   var tt=TABS.find(function(x){return x[0]===ui.tab});
   $('hTitle').textContent=tt[1];
   $('hSub').innerHTML=ic(CLOUD.state==='an'&&!CLOUD.dirty?'cloudok':'cloud')+' '+esc(CLOUD.state==='an'&&CLOUD.dirty?'Wird gesichert …':CLOUD.state==='an'?'Gesichert · '+(CLOUD.email||''):CLOUD.state==='fehler'?'Sicherung fehlgeschlagen – wird erneut versucht':CLOUD.api?'Verbinde mit '+(CLOUD.email||'Konto')+' …':'Nur auf diesem Gerät · tippen zum Sichern');$('hSub').style.cursor=(CLOUD.state==='an'||CLOUD.api)?'':'pointer';$('hSub').onclick=(CLOUD.state==='an'||CLOUD.api)?null:function(){try{localStorage.removeItem('inv.skipLogin')}catch(e){}location.reload()};
+  $('hSub').hidden=CLOUD.state==='an';
   $('view').innerHTML={home:vHome,analyse:vAnalyse,sales:vSales,depot:vDepot,gv:vGv,goals:vGoals}[ui.tab]();
   navDraw();
   v.scrollTop=keep?st:0;
@@ -830,6 +832,16 @@ function buyAsk(o){var b=o.b,m=o.m,V=b.v,r=function(t,q,c,d){return boxRow(t,num
       if(!p.isin&&!posOf(b.s)){p.isin=b.s;S.lots[b.s]=[{d:m.d,q:p.qty,k:p.qty?p.cost/p.qty:0}];S.lotN[b.s]=p.name}}
     m.u=1;S.bd[b.i]={s:b.s,q:b.q,d:b.d,a:0};persist();close();render(true);buyRun()};
   $('bqN').onclick=function(){m.u=1;persist();close();buyRun()}}
+/* ---------- Profil: Sicherung, Import, Export ---------- */
+function prof(){var on=CLOUD.state==='an',t=function(i,c,n,r,a,x){return '<'+(x?'label for="impFile"':a?'button data-a="'+a+'"':'div')+' class="row">'+itl(i,c)+'<span class="l"><div class="t">'+n+'</div></span>'+(r||'')+(x||'')+'</'+(x?'label':a?'button':'div')+'>'},
+    st=BUY&&BUY.ok&&BUY.t?'<span class="num pos">'+new Date(BUY.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span>':'<span class="soft">'+(S.sk?'wartet':'einrichten')+'</span>';
+  sheet('<h3>Profil</h3><div id="pfL">'+t('user','v',esc(CLOUD.email||'Nicht angemeldet'),'<span class="'+(on?'pos':'soft')+'">'+(on?'gesichert':'nur hier')+'</span>')
+   +t('wallet','v','Scalable',st,'buySet')
+   +t('world','v','Länder und Branchen',ctDate()?'<span class="num pos">'+esc(ctDate())+'</span>':'<span class="soft">–</span>')
+   +t('upload','b','Datei importieren','','','<input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;pointer-events:none">')
+   +t('dl','b','Sicherung herunterladen','','expo')+'</div>')}
+/* Sicherungsdatei: alles außer dem Schlüssel */
+function expo(){var d=Object.assign({},S,{type:'backup',am:today()});delete d.sk;var a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=u;a.download='Investieren Sicherung '+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('Sicherung gespeichert')}
 function buySet(){if(!CLOUD.full){toast('Dafür muss die Sicherung verbunden sein');return}
   buyKey().then(function(k){var on=BUY&&BUY.ok;sheet('<h3>Käufe aus Scalable</h3>'+(on?'<div class="row"><span class="l">Aktiv</span><b class="num pos">'+new Date(BUY.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</b></div><div class="btns"><button class="btn pri" id="bOk">Schließen</button></div>'
     :'<p>Kopiere den Schlüssel und schick ihn Claude im Chat. Er kann nur verschlüsseln, nicht lesen.</p><input id="bKey" readonly value="'+esc(k.pub)+'"><div class="btns"><button class="btn pri" id="bCp">Schlüssel kopieren</button></div>'));
@@ -948,6 +960,8 @@ var A={
   gotoMs:function(){ui.tab='goals';render();var el=$('msCard');if(el){el.scrollIntoView({block:'start'});document.querySelector('main').scrollTop-=12}},
   saleNew:function(){saleForm(null)},
   buySet:function(){buySet()},
+  prof:function(){prof()},
+  expo:function(){expo()},
   buyNew:function(){buyNew()},
   buyPick:function(b){ED.pick=b.dataset.id||null;buyDraw();if(ED.pick)$('kPr').focus()},
   saleCat:function(b){ED.cat=b.dataset.c;ED.pick=null;pickDraw()},
@@ -998,7 +1012,7 @@ document.addEventListener('change',function(e){
   if(t.id==='fCat'&&ED)ED.catTouched=true;
   else if(t.id==='cryVal'){S.cryptoValue=numIn(t.value);persist();render(true);toast('Gespeichert')}
   else if(t.id==='mktDate'){S.mktDate=t.value.trim();persist();toast('Gespeichert')}
-  else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'||d.type==='hist'||d.type==='korr'))offerImport(d);else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
+  else if(t.id==='impFile'&&t.files&&t.files[0]){var fr=new FileReader();fr.onload=function(){var d=null;try{d=JSON.parse(fr.result)}catch(e){}t.value='';if(d&&(d.type==='tx'||d.type==='irr'||d.type==='hist'||d.type==='korr'||d.type==='backup')){if(d.type!=='korr'&&d.type!=='backup')close();offerImport(d)}else toast('Datei nicht erkannt – nichts geändert')};fr.readAsText(t.files[0])}
 });
 document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)close();else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='gotoMs'){e.preventDefault();A.gotoMs()}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='buyTip'){e.preventDefault();A.buyTip(e.target)}else if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.a==='ringSel'){e.preventDefault();var ii=e.target.dataset.i,rr=e.target.dataset.r,tg=e.target.tagName;A.ringSel(e.target);var n=document.querySelector(tg+'[data-a=ringSel][data-r="'+rr+'"][data-i="'+ii+'"]');if(n)n.focus()}});
 
@@ -1037,7 +1051,7 @@ function offerImport(d){
   if(d.type==='tx'){S.tx=d.tx||{};persist();render(true);toast('Kaufdaten übernommen');return}
   if(d.type!=='irr'&&!(d.sales||[]).length&&!(d.etfs||[]).length&&!(d.quality||[]).length){toast('Import-Link enthält keine Daten – nichts geändert');return}
   if(d.type==='irr'){S.irrFlows=d.flows;S.irrSince=d.since;persist();render(true);toast('IZF-Daten übernommen');return}
-  sheet('<h3>Daten übernehmen?</h3><p>'+(d.sales||[]).length+' Verkäufe, '+((d.etfs||[]).length+(d.quality||[]).length+(d.sell||[]).length)+' Positionen und '+(d.crypto||[]).length+' Krypto-Käufe aus deiner Tabelle übernehmen?</p><p class="hint">Vorhandene Daten in der App werden dabei ersetzt.</p><div class="btns"><button class="btn" id="impNo">Abbrechen</button><button class="btn pri" id="impYes">Übernehmen</button></div>');
+  var bk=d.type==='backup',bd=bk&&d.am?' vom '+d.am.split('-').reverse().join('.'):'';delete d.type;delete d.am;sheet('<h3>'+(bk?'Sicherung'+bd+' laden?':'Daten übernehmen?')+'</h3><p>'+(d.sales||[]).length+' Verkäufe, '+((d.etfs||[]).length+(d.quality||[]).length+(d.sell||[]).length)+' Positionen und '+(d.crypto||[]).length+' Krypto-Käufe'+(bk?'.':' aus deiner Tabelle übernehmen?')+'</p><p class="hint">Vorhandene Daten in der App werden dabei ersetzt.</p><div class="btns"><button class="btn" id="impNo">Abbrechen</button><button class="btn pri" id="impYes">Übernehmen</button></div>');
   $('impNo').onclick=close;
   $('impYes').onclick=function(){try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}if(!d.irrFlows&&S.irrFlows){d.irrFlows=S.irrFlows;d.irrSince=S.irrSince}['sk','bd','bm'].forEach(function(k){if(d[k]==null&&S[k]!=null)d[k]=S[k]});S=fix(d);persist();close();ui.tab='home';render();toast('Daten übernommen')};
 }
