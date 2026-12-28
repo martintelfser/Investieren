@@ -367,7 +367,7 @@ function histPts(tf){ /* [Minute, Marktwert, Eingezahlt] */
   var H=S.hist,now=Date.now()/6e4,Tn=T(),pos=[],L=S.led||[],g=[],days={w:7,m:31,y:365.25,'3':1095.75,'5':1826.25}[tf];
   ['etfs','quality','sell'].forEach(function(k){S[k].forEach(function(p){pos.push({i:p.isin,q:p.qty,c:p.cost,v:val(p)})})});
   L.forEach(function(l){if(l[1]&&!pos.some(function(p){return p.i===l[1]}))pos.push({i:l[1],q:0,c:0,v:0})});
-  pos.forEach(function(p){p.s=p.i?hSer(p.i,tf):null;if(p.s&&p.s.length>g.length)g=p.s});
+  pos.forEach(function(p){p.s=p.i?hSer(p.i,tf):null;var e=function(x){return x.length?x[x.length-1][0]:0};if(p.s&&p.s.length&&(e(p.s)>e(g)+720||(e(p.s)>e(g)-720&&p.s.length>g.length)))g=p.s});
   var out=H.b.map(function(p){var c=hCoin(p[0],tf);return [p[0],p[1]+c[0],p[2]+c[1]]}),C0=sum(pos,function(p){return p.c});
   g.forEach(function(x){var t=x[0];if(t<=H.d0||t>=now)return;var v=0,c=C0;
     L.forEach(function(l){if(l[0]>t)c-=l[3]});
