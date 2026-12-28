@@ -87,7 +87,7 @@ h2.hd{display:flex;align-items:center;gap:10px;justify-content:flex-start}h2.hd>
 .pfK{text-align:center;padding:26px 0 24px}.pfA{width:72px;height:72px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:29px;font-weight:700;background:light-dark(#EEEDFE,#2A2560);color:var(--acc)}.pfK b{display:block;overflow-wrap:anywhere}.pfK span{font-size:14px}.pfK .ico,.pfC .ico{margin:0}.pfK span .ico{width:15px;height:15px;vertical-align:-2px}
 .pfT{font-size:14px;font-weight:600;color:var(--soft);margin:0 4px 6px}.pfE{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 0}.pfE+.pfE{border-top:1px solid var(--line)}.pfE b,.pfE small{display:block}.pfE small{font-size:14px;color:var(--soft)}
 .pfC{width:46px;height:46px;border-radius:50%;flex:none;position:relative;display:grid;place-items:center;background:light-dark(#EEEDFE,#2A2560);color:var(--acc)}.pfC>.ico{width:23px;height:23px}.pfC em{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;border:2px solid var(--card);background:var(--pos);color:var(--card);display:grid;place-items:center;font:700 12px/1 sans-serif}.pfC em.w{background:#d97706}.pfC em svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
-.pfX{position:relative;overflow:hidden}.pfX .btn{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.pfX .ico{margin:0}
+.pfX{position:relative;overflow:hidden}.pfX .btn{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.pfX .ico,.pfV .ico{margin:0}.btn.pfV{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;background:var(--card);border:1px solid var(--line)}
 #hSub[hidden]{display:none!important}#hSub{display:block;text-align:center;font-size:12.5px;color:var(--soft);padding:10px 0 0}#hSub .ico{width:14px;height:14px}
 .btn .ico{margin-right:4px}
 .add{font-size:14px;color:var(--acc);font-weight:700;min-height:36px;padding:0 4px}
@@ -480,7 +480,7 @@ function saleList(){
 
 
 /* ---------- Symbole ---------- */
-var ICO={user:['M12 4.5a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4z','M4.8 20c.6-4 3.5-6 7.2-6s6.6 2 7.2 6'],dl:['M12 4v11m-4.5-4.5L12 15l4.5-4.5','M5 19h14'],lock:['M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z','M8 11V8a4 4 0 0 1 8 0v3'],wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
+var ICO={table:['M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z','M4 9.500h16M4 14.800h16M10 9.500V20'],user:['M12 4.5a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4z','M4.8 20c.6-4 3.5-6 7.2-6s6.6 2 7.2 6'],dl:['M12 4v11m-4.5-4.5L12 15l4.5-4.5','M5 19h14'],lock:['M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z','M8 11V8a4 4 0 0 1 8 0v3'],wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
 donut:['M10 3.2A9 9 0 1 0 20.8 14a1 1 0 0 0-1-1H16a4.1 4.1 0 1 1-5-5V4a.9.9 0 0 0-1-.8','M15 3.5A9 9 0 0 1 20.5 9H16a9 9 0 0 0-1-1V3.5'],
 coins:['M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3z','M9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4','M3 6c0 1.07 1.14 2.06 3 2.6 1.86.54 4.14.54 6 0 1.86-.54 3-1.53 3-2.6 0-1.07-1.14-2.06-3-2.6-1.86-.54-4.14-.54-6 0C4.14 3.94 3 4.93 3 6z','M3 6v10c0 .89.77 1.73 3 2.5','M3 11c0 .89.77 1.73 3 2.5'],
 flag:['M5 5a5 5 0 0 1 7 0 5 5 0 0 0 7 0v9a5 5 0 0 1-7 0 5 5 0 0 0-7 0V5z','M5 21v-7'],
@@ -846,10 +846,21 @@ function prof(){var ok='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5
   c=ctDate(),cd=c?c.split('.'):null,m=CLOUD.email||'';
   sheet('<header><div class="wrap pfH"><button id="pfZ" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Profil</h1></div></header><div class="wrap" style="padding:0 16px"><div class="pfK"><div class="pfA">'+(m?esc(m[0].toUpperCase()):ic('user'))+'</div><b>'+esc(m||'Nicht angemeldet')+'</b><span class="'+(on?'pos':'neg')+'">'+(on?ic('check')+' Gesichert':m?'Nicht gesichert':'Nur auf diesem Gerät')+'</span></div>'
    +'<div class="pfT">Letzte Aktualisierung</div><div class="card" style="padding:2px 14px;margin:0">'+e('wallet','Kurse, Käufe und Verkäufe',BUY&&BUY.ok&&BUY.t?when(new Date(BUY.t),1):null,5,S.sk?'':'buySet')+e('world','Länder und Branchen',cd?when(new Date(+cd[2],cd[1]-1,+cd[0],12)):null,40)+'</div>'
-   +'<div class="btns pfX"><label class="btn" for="impFile">'+ic('upload')+'Importieren</label><button class="btn pri" data-a="expo">'+ic('dl')+'Sichern</button><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;flex:none;min-height:0;padding:0;pointer-events:none"></div></div>',1);
+   +'<div class="btns pfX"><label class="btn" for="impFile">'+ic('upload')+'Importieren</label><button class="btn pri" data-a="expo">'+ic('dl')+'Sichern</button><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;flex:none;min-height:0;padding:0;pointer-events:none"></div><button class="btn block pfV" data-a="csv">'+ic('table')+'CSV exportieren</button></div>',1);
   $('pfZ').onclick=function(){close()}}
 /* Sicherungsdatei: alles außer dem Schlüssel */
-function expo(){var d=Object.assign({},S,{type:'backup',am:today()});delete d.sk;var a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(d)],{type:'application/json'}));a.href=u;a.download='Investieren Sicherung '+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000);toast('Sicherung gespeichert')}
+function saveFile(n,t,m){var a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:m}));a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
+function expo(){var d=Object.assign({},S,{type:'backup',am:today()});delete d.sk;saveFile('Investieren Sicherung '+today()+'.json',JSON.stringify(d),'application/json');toast('Sicherung gespeichert')}
+/* CSV für Excel und Google Sheets: Strichpunkt, Dezimalkomma, UTF-8 mit Kennung */
+function csvForm(){sheet('<h3>CSV exportieren</h3><div class="btns"><button class="btn" data-a="csvGo" data-k="sales">'+ic('receipt')+' Verkäufe</button><button class="btn" data-a="csvGo" data-k="depot">'+ic('wallet')+' Depot</button></div>')}
+function csvRows(k){if(k==='sales')return [['Datum','Wertpapier','Kategorie','Stück','Einkauf (€)','Verkauf (€)','Dividende (€)','Gewinn/Verlust (€)','Anmerkung']].concat(S.sales.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0}).map(function(x){
+    var h=x.hv,v=x.vk,d=x.dv?x.dv.d:h?h.d:null;return [x.date.split('-').reverse().join('.'),x.name,x.cat,v?v.q:h?h.q:null,v?[v.c]:h?[h.c]:null,v?[v.q*v.p]:h?[h.e]:null,d!=null?[d]:null,x.amt!=null?[x.amt]:null,x.note||'']}));
+  var R=[['Bereich','Wertpapier','ISIN','Stück','Ø Kaufpreis (€)','Ausgaben (€)','Kurs (€)','Wert (€)','Gewinn/Verlust (€)','Gewinn/Verlust (%)']],
+    add=function(b,n,i,q,c,v){var g=v!=null?v-c:null;R.push([b,n,i,q,q?Math.round(c/q*1e4)/1e4:null,[c],v!=null&&q?v/q:null,v!=null?[v]:null,g!=null?[g]:null,g!=null&&c>0?[g/c*100]:null])},G={};
+  [['etfs','ETFs'],['quality','Quality – Compounder'],['sell','Verkaufskandidaten']].forEach(function(k){S[k[0]].slice().sort(function(a,b){return val(b)-val(a)}).forEach(function(p){add(k[1],p.name,p.isin||'',p.qty,p.cost,hasVal(p)?val(p):null)})});
+  S.crypto.forEach(function(c){var g=G[c.coin]=G[c.coin]||{q:0,c:0};g.q+=c.qty;g.c+=c.cost});Object.keys(G).forEach(function(n){var pr=CG[COIN[tick(n)]];add('Krypto',n,'',G[n].q,G[n].c,pr!=null?pr*G[n].q:null)});return R}
+function csvGo(k){var t=csvRows(k).map(function(r){return r.map(function(v){if(v==null)return '';if(Array.isArray(v))return (Math.round(v[0]*100)/100).toFixed(2).replace('.',',');if(typeof v==='number')return String(+v.toFixed(8)).replace('.',',');v=String(v).replace(/\u00a0/g,' ').replace(/^([=+@])/,"'$1");return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(';')}).join('\r\n');
+  saveFile('Investieren '+(k==='sales'?'Verkäufe':'Depot')+' '+today()+'.csv','\ufeff'+t+'\r\n','text/csv;charset=utf-8');close();toast('CSV gespeichert')}
 function buySet(){if(!CLOUD.full){toast('Dafür muss die Sicherung verbunden sein');return}
   buyKey().then(function(k){var on=BUY&&BUY.ok;sheet('<h3>Käufe aus Scalable</h3>'+(on?'<div class="row"><span class="l">Aktiv</span><b class="num pos">'+new Date(BUY.t).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</b></div><div class="btns"><button class="btn pri" id="bOk">Schließen</button></div>'
     :'<p>Kopiere den Schlüssel und schick ihn Claude im Chat. Er kann nur verschlüsseln, nicht lesen.</p><input id="bKey" readonly value="'+esc(k.pub)+'"><div class="btns"><button class="btn pri" id="bCp">Schlüssel kopieren</button></div>'));
@@ -970,6 +981,8 @@ var A={
   buySet:function(){buySet()},
   prof:function(){prof()},
   expo:function(){expo()},
+  csv:function(){csvForm()},
+  csvGo:function(b){csvGo(b.dataset.k)},
   buyNew:function(){buyNew()},
   buyPick:function(b){ED.pick=b.dataset.id||null;buyDraw();if(ED.pick)$('kPr').focus()},
   saleCat:function(b){ED.cat=b.dataset.c;ED.pick=null;pickDraw()},
