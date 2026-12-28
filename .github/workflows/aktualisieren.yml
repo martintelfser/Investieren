@@ -1,0 +1,34 @@
+# Startet auf Knopfdruck aus der App eine Claude-Aufgabe. Die Schlüssel liegen als Secrets in GitHub.
+name: Aktualisieren
+on:
+  workflow_dispatch:
+    inputs:
+      was:
+        description: Was soll aktualisiert werden?
+        type: choice
+        options: [kurse, laender]
+        required: true
+permissions: {}
+concurrency:
+  group: aktualisieren-${{ inputs.was }}
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Aufgabe starten
+        env:
+          WAS: ${{ inputs.was }}
+          KURSE: ${{ secrets.CLAUDE_KURSE }}
+          LAENDER: ${{ secrets.CLAUDE_LAENDER }}
+        run: |
+          case "$WAS" in
+            kurse) id=trig_01Kj6yBoVVsHvbDajvr1pyqd; key="$KURSE" ;;
+            laender) id=trig_01DBkV1WVjNsqjeHB5QShdzG; key="$LAENDER" ;;
+            *) exit 1 ;;
+          esac
+          [ -n "$key" ] || { echo "Schlüssel fehlt"; exit 1; }
+          # Antwort nicht ausgeben: das Protokoll ist öffentlich
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "https://api.anthropic.com/v1/claude_code/routines/$id/fire" -H "Authorization: Bearer $key" -H "anthropic-version: 2023-06-01" -H "anthropic-beta: experimental-cc-routine-2026-04-01" -H "Content-Type: application/json" -d '{"text":"APP-KNOPF"}')
+          echo "Antwort: $code"
+          [ "$code" = 200 ]

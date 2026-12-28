@@ -87,6 +87,7 @@ h2.hd{display:flex;align-items:center;gap:10px;justify-content:flex-start}h2.hd>
 .pfK{text-align:center;padding:26px 0 24px}.pfA{width:72px;height:72px;border-radius:50%;margin:0 auto 8px;display:grid;place-items:center;font-size:29px;font-weight:700;background:light-dark(#EEEDFE,#2A2560);color:var(--acc)}.pfK b{display:block;overflow-wrap:anywhere}.pfK span{font-size:14px}.pfK .ico,.pfC .ico{margin:0}.pfK span .ico{width:15px;height:15px;vertical-align:-2px}
 .pfT{font-size:14px;font-weight:600;color:var(--soft);margin:0 4px 6px}.pfE{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 0}.pfE+.pfE{border-top:1px solid var(--line)}.pfE b,.pfE small{display:block}.pfE small{font-size:14px;color:var(--soft)}
 .pfC{width:46px;height:46px;border-radius:50%;flex:none;position:relative;display:grid;place-items:center;background:light-dark(#EEEDFE,#2A2560);color:var(--acc)}.pfC>.ico{width:23px;height:23px}.pfC em{position:absolute;right:-3px;bottom:-3px;width:20px;height:20px;border-radius:50%;border:2px solid var(--card);background:var(--pos);color:var(--card);display:grid;place-items:center;font:700 12px/1 sans-serif}.pfC em.w{background:#d97706}.pfC em svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.pfE .rf{margin:0 2px 0 auto;width:21px;height:21px;color:var(--soft);flex:none}.pfE.run .rf{color:var(--acc);animation:rf 1.1s linear infinite}@keyframes rf{to{transform:rotate(360deg)}}
 .pfX{position:relative;overflow:hidden}.pfX .btn{display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.pfX .ico,.pfV .ico{margin:0}.btn.pfV{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:8px;background:var(--card);border:1px solid var(--line)}
 #hSub[hidden]{display:none!important}#hSub{display:block;text-align:center;font-size:12.5px;color:var(--soft);padding:10px 0 0}#hSub .ico{width:14px;height:14px}
 .btn .ico{margin-right:4px}
@@ -480,7 +481,7 @@ function saleList(){
 
 
 /* ---------- Symbole ---------- */
-var ICO={table:['M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z','M4 9.500h16M4 14.800h16M10 9.500V20'],user:['M12 4.5a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4z','M4.8 20c.6-4 3.5-6 7.2-6s6.6 2 7.2 6'],dl:['M12 4v11m-4.5-4.5L12 15l4.5-4.5','M5 19h14'],lock:['M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z','M8 11V8a4 4 0 0 1 8 0v3'],wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
+var ICO={refresh:['M20 11a8 8 0 0 0-14.300-4L4 9','M4 4v5h5','M4 13a8 8 0 0 0 14.300 4L20 15','M20 20v-5h-5'],table:['M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z','M4 9.500h16M4 14.800h16M10 9.500V20'],user:['M12 4.5a3.7 3.7 0 1 1 0 7.4 3.7 3.7 0 0 1 0-7.4z','M4.8 20c.6-4 3.5-6 7.2-6s6.6 2 7.2 6'],dl:['M12 4v11m-4.5-4.5L12 15l4.5-4.5','M5 19h14'],lock:['M7 11h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z','M8 11V8a4 4 0 0 1 8 0v3'],wallet:['M17 8V5a1 1 0 0 0-1-1H6a2 2 0 0 0 0 4h12a1 1 0 0 1 1 1v3m0 4v3a1 1 0 0 1-1 1H6a2 2 0 0 1-2-2V6','M20 12v4h-4a2 2 0 0 1 0-4h4'],
 donut:['M10 3.2A9 9 0 1 0 20.8 14a1 1 0 0 0-1-1H16a4.1 4.1 0 1 1-5-5V4a.9.9 0 0 0-1-.8','M15 3.5A9 9 0 0 1 20.5 9H16a9 9 0 0 0-1-1V3.5'],
 coins:['M9 14c0 1.66 2.69 3 6 3s6-1.34 6-3-2.69-3-6-3-6 1.34-6 3z','M9 14v4c0 1.66 2.69 3 6 3s6-1.34 6-3v-4','M3 6c0 1.07 1.14 2.06 3 2.6 1.86.54 4.14.54 6 0 1.86-.54 3-1.53 3-2.6 0-1.07-1.14-2.06-3-2.6-1.86-.54-4.14-.54-6 0C4.14 3.94 3 4.93 3 6z','M3 6v10c0 .89.77 1.73 3 2.5','M3 11c0 .89.77 1.73 3 2.5'],
 flag:['M5 5a5 5 0 0 1 7 0 5 5 0 0 0 7 0v9a5 5 0 0 1-7 0 5 5 0 0 0-7 0V5z','M5 21v-7'],
@@ -782,8 +783,9 @@ function manLog(k,n,q,c,d){var M=S.bm=S.bm||[];d=d||today();if(q>0){M.push({k:k,
 var BUY=null;
 function b64d(t){return Uint8Array.from(atob(t),function(c){return c.charCodeAt(0)})}
 function buyKey(){return S.sk?Promise.resolve(S.sk):crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']).then(function(k){return Promise.all([crypto.subtle.exportKey('jwk',k.privateKey),crypto.subtle.exportKey('raw',k.publicKey)])}).then(function(r){if(!S.sk){S.sk={d:JSON.stringify(r[0]),pub:btoa(String.fromCharCode.apply(null,new Uint8Array(r[1]))),from:today()};persist()}return S.sk})}
-function buyLoad(){if(!S.sk||!window.crypto||!crypto.subtle)return;fetch('buys.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(f){if(!f||!f.c)return;var C=crypto.subtle,iv=b64d(f.n),E={name:'ECDH',namedCurve:'P-256'};
-  return Promise.all([C.importKey('jwk',JSON.parse(S.sk.d),E,false,['deriveBits']),C.importKey('raw',b64d(f.e),E,false,[])]).then(function(k){return C.deriveBits({name:'ECDH',public:k[1]},k[0],256)}).then(function(b){return C.importKey('raw',b,'HKDF',false,['deriveKey'])}).then(function(k){return C.deriveKey({name:'HKDF',hash:'SHA-256',salt:iv,info:new TextEncoder().encode('investieren-kaeufe-1')},k,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(k){return C.decrypt({name:'AES-GCM',iv:iv},k,b64d(f.c))}).then(function(b){BUY=JSON.parse(new TextDecoder().decode(b));BUY.ok=1;buyRun()})}).catch(function(){BUY=BUY||{b:[]}})}
+function buyLoad(){buyFetch().then(function(b){if(b){BUY=b;BUY.ok=1;buyRun()}}).catch(function(){BUY=BUY||{b:[]}})}
+function buyFetch(){if(!S.sk||!window.crypto||!crypto.subtle)return Promise.resolve(null);return fetch('buys.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(f){if(!f||!f.c)return null;var C=crypto.subtle,iv=b64d(f.n),E={name:'ECDH',namedCurve:'P-256'};
+  return Promise.all([C.importKey('jwk',JSON.parse(S.sk.d),E,false,['deriveBits']),C.importKey('raw',b64d(f.e),E,false,[])]).then(function(k){return C.deriveBits({name:'ECDH',public:k[1]},k[0],256)}).then(function(b){return C.importKey('raw',b,'HKDF',false,['deriveKey'])}).then(function(k){return C.deriveKey({name:'HKDF',hash:'SHA-256',salt:iv,info:new TextEncoder().encode('investieren-kaeufe-1')},k,{name:'AES-GCM',length:256},false,['decrypt'])}).then(function(k){return C.decrypt({name:'AES-GCM',iv:iv},k,b64d(f.c))}).then(function(b){return JSON.parse(new TextDecoder().decode(b))})})}
 /* Abgleich: gleiche Stückzahl (einzeln oder in Summe) = schon eingetragen, andere Stückzahl = nachfragen, sonst in zeitlicher Reihenfolge buchen */
 var buyT;
 function buyRun(){clearTimeout(buyT);if(!BUY||!BUY.ok||!S.sk||!CLOUD.full)return;if(!$('sheet').hidden||SW){buyT=setTimeout(buyRun,1500);return}
@@ -838,19 +840,38 @@ function buyAsk(o){var b=o.b,m=o.m,V=b.v,r=function(t,q,c,d){return boxRow(t,num
       if(!p.isin&&!posOf(b.s)){p.isin=b.s;S.lots[b.s]=[{d:m.d,q:p.qty,k:p.qty?p.cost/p.qty:0}];S.lotN[b.s]=p.name}}
     m.u=1;S.bd[b.i]={s:b.s,q:b.q,d:b.d,a:0};persist();close();render(true);buyRun()};
   $('bqN').onclick=function(){m.u=1;persist();close();buyRun()}}
+/* ---------- Aktualisieren auf Knopfdruck: GitHub startet die Claude-Aufgabe, die App wartet auf neue Daten ---------- */
+var GH='https://api.github.com/repos/martintelfser/Investieren/actions/workflows/aktualisieren.yml/',UPD={},updT;try{UPD=JSON.parse(localStorage.getItem('investieren.upd'))||{}}catch(e){}
+function updSave(){try{localStorage.setItem('investieren.upd',JSON.stringify(UPD))}catch(e){}if($('pfZ'))prof()}
+function ghGet(p,o){o=o||{};o.cache='no-store';o.headers={Authorization:'Bearer '+S.gh,Accept:'application/vnd.github+json'};return fetch(GH+p,o)}
+/* Kennung des Datenstands, um neue Daten auch nach einem Neustart zu erkennen */
+function sigOf(d){var t=JSON.stringify(d)||'',h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h}
+function updGo(k){if(UPD[k])return toast('Läuft schon');if(!S.gh)return ghForm();if(k==='laender'&&ctDate()===today().split('-').reverse().join('.'))return toast('Heute schon aktualisiert');
+  UPD[k]={t:Date.now(),v:k==='kurse'?(BUY&&BUY.t||0):sigOf(CT)};updSave();
+  ghGet('dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{was:k}})}).then(function(r){if(r.ok){updPoll();return}delete UPD[k];updSave();if(r.status===401){ghForm();toast('GitHub-Schlüssel ungültig oder abgelaufen')}else toast(r.status===403||r.status===404?'Dem GitHub-Schlüssel fehlt das Recht „Actions“':'Start fehlgeschlagen ('+r.status+')')},function(){delete UPD[k];updSave();toast('Keine Verbindung')})}
+function updPoll(){clearTimeout(updT);var K=Object.keys(UPD);if(!K.length)return;var end=function(k,m){delete UPD[k];updSave();toast(m)};
+  K.forEach(function(k){var u=UPD[k],ago=Date.now()-u.t;if(ago>(k==='kurse'?20:45)*6e4)return end(k,'Keine neuen Daten erhalten. Bitte später nochmal versuchen');
+    /* hat GitHub die Aufgabe gestartet? */
+    if(!u.ok&&ago>15e3&&S.gh)ghGet('runs?event=workflow_dispatch&per_page=5').then(function(r){return r.ok?r.json():null}).then(function(d){if(!UPD[k])return;var x=((d&&d.workflow_runs)||[]).filter(function(w){return new Date(w.created_at).getTime()>u.t-9e4})[0];if(x&&x.status==='completed'){if(x.conclusion==='success'){u.ok=1;updSave()}else end(k,'Start bei Claude fehlgeschlagen')}}).catch(function(){});
+    if(k==='kurse')buyFetch().then(function(b){if(b&&b.t>u.v&&UPD[k]){BUY=b;BUY.ok=1;HC={};CHC={};loadPrices();end(k,'Kurse, Käufe und Verkäufe aktualisiert')}}).catch(function(){});
+    else fetch('countries.json?t='+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(d){if(d&&d.etfs&&d.stocks&&sigOf(d)!==u.v&&UPD[k]){CT=d;end(k,'Länder und Branchen aktualisiert')}}).catch(function(){})});
+  updT=setTimeout(updPoll,20e3)}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)updPoll()});
+function ghForm(){sheet('<h3>Aktualisieren einrichten</h3><label class="f" for="ghK">GitHub-Schlüssel</label><input id="ghK" type="password" autocomplete="off" placeholder="github_pat_…"><div class="btns"><button class="btn pri" id="ghS">Speichern</button></div>');
+  $('ghS').onclick=function(){var v=$('ghK').value.trim();if(!/^github_pat_\w{20,}$/.test(v))return toast('Der Schlüssel beginnt mit github_pat_');S.gh=v;persist();prof();toast('Gespeichert')}}
 /* ---------- Profil: Sicherung, Import, Export ---------- */
 function prof(){var ok='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',on=CLOUD.state==='an',iso=function(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)},
   /* n = Tage her; ab lim Tagen Warnzeichen statt Häkchen */
   when=function(d,uhr){var n=dayN(today())-dayN(iso(d)),h=uhr?', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'',t=d.toLocaleDateString('de-DE',{day:'numeric',month:'long'});return {n:n,t:n<=0?'Heute'+h:n===1?'Gestern'+h:t+', vor '+n+' Tagen'}},
-  e=function(i,n,w,lim,a){return '<'+(a?'button data-a="'+a+'"':'div')+' class="pfE"><span class="pfC">'+ic(i)+(w?'<em'+(w.n>lim?' class="w">!':'>'+ok)+'</em>':'')+'</span><span><b>'+n+'</b><small class="num">'+(w?w.t:a?'Einrichten':'Noch kein Abruf')+'</small></span></'+(a?'button':'div')+'>'},
+  e=function(i,n,w,lim,a,k){var u=k&&UPD[k];return '<button data-a="'+(a||'upd')+'" data-k="'+k+'" class="pfE'+(u?' run':'')+'"><span class="pfC">'+ic(i)+(w&&!u?'<em'+(w.n>lim?' class="w">!':'>'+ok)+'</em>':'')+'</span><span><b>'+n+'</b><small class="num">'+(u?'Wird aktualisiert …':w?w.t:a?'Einrichten':'Noch kein Abruf')+'</small></span>'+ic('refresh','rf')+'</button>'},
   c=ctDate(),cd=c?c.split('.'):null,m=CLOUD.email||'';
   sheet('<header><div class="wrap pfH"><button id="pfZ" aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1>Profil</h1></div></header><div class="wrap" style="padding:0 16px"><div class="pfK"><div class="pfA">'+(m?esc(m[0].toUpperCase()):ic('user'))+'</div><b>'+esc(m||'Nicht angemeldet')+'</b><span class="'+(on?'pos':'neg')+'">'+(on?ic('check')+' Gesichert':m?'Nicht gesichert':'Nur auf diesem Gerät')+'</span></div>'
-   +'<div class="pfT">Letzte Aktualisierung</div><div class="card" style="padding:2px 14px;margin:0">'+e('wallet','Kurse, Käufe und Verkäufe',BUY&&BUY.ok&&BUY.t?when(new Date(BUY.t),1):null,5,S.sk?'':'buySet')+e('world','Länder und Branchen',cd?when(new Date(+cd[2],cd[1]-1,+cd[0],12)):null,40)+'</div>'
+   +'<div class="pfT">Letzte Aktualisierung</div><div class="card" style="padding:2px 14px;margin:0">'+e('wallet','Kurse, Käufe und Verkäufe',BUY&&BUY.ok&&BUY.t?when(new Date(BUY.t),1):null,5,S.sk?'':'buySet','kurse')+e('world','Länder und Branchen',cd?when(new Date(+cd[2],cd[1]-1,+cd[0],12)):null,40,'','laender')+'</div>'
    +'<div class="btns pfX"><label class="btn" for="impFile">'+ic('upload')+'Importieren</label><button class="btn pri" data-a="expo">'+ic('dl')+'Sichern</button><input type="file" id="impFile" accept=".json,application/json" style="position:absolute;left:0;top:0;opacity:0;width:1px;height:1px;flex:none;min-height:0;padding:0;pointer-events:none"></div><button class="btn block pfV" data-a="csv">'+ic('table')+'CSV exportieren</button></div>',1);
   $('pfZ').onclick=function(){close()}}
 /* Sicherungsdatei: alles außer dem Schlüssel */
 function saveFile(n,t,m){var a=document.createElement('a'),u=URL.createObjectURL(new Blob([t],{type:m}));a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},4000)}
-function expo(){var d=Object.assign({},S,{type:'backup',am:today()});delete d.sk;saveFile('Investieren Sicherung '+today()+'.json',JSON.stringify(d),'application/json');toast('Sicherung gespeichert')}
+function expo(){var d=Object.assign({},S,{type:'backup',am:today()});delete d.sk;delete d.gh;saveFile('Investieren Sicherung '+today()+'.json',JSON.stringify(d),'application/json');toast('Sicherung gespeichert')}
 /* CSV für Excel und Google Sheets: Strichpunkt, Dezimalkomma, UTF-8 mit Kennung */
 function csvForm(){sheet('<h3>CSV exportieren</h3><div class="btns"><button class="btn" data-a="csvGo" data-k="sales">'+ic('receipt')+' Verkäufe</button><button class="btn" data-a="csvGo" data-k="depot">'+ic('wallet')+' Depot</button></div>')}
 function csvRows(k){if(k==='sales')return [['Datum','Wertpapier','Kategorie','Stück','Einkauf (€)','Verkauf (€)','Dividende (€)','Gewinn/Verlust (€)','Anmerkung']].concat(S.sales.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0}).map(function(x){
@@ -980,6 +1001,7 @@ var A={
   saleNew:function(){saleForm(null)},
   buySet:function(){buySet()},
   prof:function(){prof()},
+  upd:function(b){updGo(b.dataset.k)},
   expo:function(){expo()},
   csv:function(){csvForm()},
   csvGo:function(b){csvGo(b.dataset.k)},
@@ -1074,12 +1096,12 @@ function offerImport(d){
   if(d.type==='irr'){S.irrFlows=d.flows;S.irrSince=d.since;persist();render(true);toast('IZF-Daten übernommen');return}
   var bk=d.type==='backup',bd=bk&&d.am?' vom '+d.am.split('-').reverse().join('.'):'';delete d.type;delete d.am;sheet('<h3>'+(bk?'Sicherung'+bd+' laden?':'Daten übernehmen?')+'</h3><p>'+(d.sales||[]).length+' Verkäufe, '+((d.etfs||[]).length+(d.quality||[]).length+(d.sell||[]).length)+' Positionen und '+(d.crypto||[]).length+' Krypto-Käufe'+(bk?'.':' aus deiner Tabelle übernehmen?')+'</p><p class="hint">Vorhandene Daten in der App werden dabei ersetzt.</p><div class="btns"><button class="btn" id="impNo">Abbrechen</button><button class="btn pri" id="impYes">Übernehmen</button></div>');
   $('impNo').onclick=close;
-  $('impYes').onclick=function(){try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}if(!d.irrFlows&&S.irrFlows){d.irrFlows=S.irrFlows;d.irrSince=S.irrSince}['sk','bd','bm'].forEach(function(k){if(d[k]==null&&S[k]!=null)d[k]=S[k]});S=fix(d);persist();close();ui.tab='home';render();toast('Daten übernommen')};
+  $('impYes').onclick=function(){try{localStorage.setItem(KEY+'.backup',JSON.stringify(S))}catch(e){}if(!d.irrFlows&&S.irrFlows){d.irrFlows=S.irrFlows;d.irrSince=S.irrSince}['sk','bd','bm','gh'].forEach(function(k){if(d[k]==null&&S[k]!=null)d[k]=S[k]});S=fix(d);persist();close();ui.tab='home';render();toast('Daten übernommen')};
 }
 
 /* ---------- Start ---------- */
 var pendingImport=null;
-ensureIsin();loadPrices();
+ensureIsin();loadPrices();updPoll();
 render();
 readImport().then(function(d){pendingImport=d;return window.FB}).then(function(api){
   if(!api){offerImport(pendingImport);return}
@@ -1087,7 +1109,7 @@ readImport().then(function(d){pendingImport=d;return window.FB}).then(function(a
   var first=true;
   api.watch(function(snap){
     var r=snap.exists()?unpack(snap.data()):null;
-    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx','korr','lots','lotN','sk','bd','bm'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+    if(r&&((r.mod||0)>(S.mod||0)||(!CLOUD.full&&empty(S)&&!empty(r)))&&r.mod!==CLOUD.lastSent){['irrFlows','irrSince','tx','hist','led','cx','korr','lots','lotN','sk','bd','bm','gh'].forEach(function(k){if(r[k]==null&&S[k]!=null)r[k]=S[k]});S=fix(r);CLOUD.dirty=false;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
     else if(first&&(!r||(S.mod||0)>(r.mod||0))&&S.mod){CLOUD.dirty=true;cloudPush()}
     if(!snap.metadata.fromCache){if(!CLOUD.full){CLOUD.full=true;setTimeout(buyRun,50)}if(CLOUD.state!=='an'&&CLOUD.state!=='fehler'){CLOUD.state='an';if($('sheet').hidden)render(true)}}
     if(first){first=false;offerImport(pendingImport)}
