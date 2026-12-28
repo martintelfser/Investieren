@@ -846,7 +846,9 @@ function updSave(){try{localStorage.setItem('investieren.upd',JSON.stringify(UPD
 function ghGet(p,o){o=o||{};o.cache='no-store';o.headers={Authorization:'Bearer '+S.gh,Accept:'application/vnd.github+json'};return fetch(GH+p,o)}
 /* Kennung des Datenstands, um neue Daten auch nach einem Neustart zu erkennen */
 function sigOf(d){var t=JSON.stringify(d)||'',h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return h}
-function updGo(k){if(UPD[k])return toast('Läuft schon');if(!S.gh)return ghForm();if(k==='laender'&&ctDate()===today().split('-').reverse().join('.'))return toast('Heute schon aktualisiert');
+var updX={};
+function updGo(k){if(UPD[k]){if(updX.k===k&&Date.now()-updX.t<5e3){updX={};delete UPD[k];updSave();return toast('Warten beendet')}
+    updX={k:k,t:Date.now()};return toast('Läuft seit '+Math.max(1,Math.round((Date.now()-UPD[k].t)/6e4))+' Min. Nochmal tippen beendet das Warten')}if(!S.gh)return ghForm();if(k==='laender'&&ctDate()===today().split('-').reverse().join('.'))return toast('Heute schon aktualisiert');
   UPD[k]={t:Date.now(),v:k==='kurse'?(BUY&&BUY.t||0):sigOf(CT)};updSave();
   ghGet('dispatches',{method:'POST',body:JSON.stringify({ref:'main',inputs:{was:k}})}).then(function(r){if(r.ok){updPoll();return}delete UPD[k];updSave();if(r.status===401){ghForm();toast('GitHub-Schlüssel ungültig oder abgelaufen')}else toast(r.status===403||r.status===404?'Dem GitHub-Schlüssel fehlt das Recht „Actions“':'Start fehlgeschlagen ('+r.status+')')},function(){delete UPD[k];updSave();toast('Keine Verbindung')})}
 function updPoll(){clearTimeout(updT);var K=Object.keys(UPD);if(!K.length)return;var end=function(k,m){delete UPD[k];updSave();toast(m)};
