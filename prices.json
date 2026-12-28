@@ -1,66 +1,58 @@
 {
-  "asOf": "23.12.2026",
+  "asOf": "28.12.2026",
   "source": "Scalable Capital",
   "prices": {
     "SE0017486897": {
       "name": "Atlas Copco B",
-      "price": 15.26
+      "price": 15.29
     },
     "US46120E6023": {
       "name": "Intuitive Surgical",
-      "price": 406.175
+      "price": 410.475
     },
     "US57636Q1040": {
       "name": "MasterCard A",
-      "price": 631.25
+      "price": 641.05
     },
     "US92243G1085": {
       "name": "Vaxcyte",
-      "price": 41.8
-    },
-    "US78392B1070": {
-      "name": "SK Hynix GDR",
-      "price": 822
+      "price": 42.8
     },
     "FR0000121972": {
       "name": "Schneider Electric",
-      "price": 235.7
+      "price": 235.95
     },
     "IE000S9YS762": {
       "name": "Linde",
-      "price": 472.9
+      "price": 477.85
     },
     "NL0010273215": {
       "name": "ASML",
-      "price": 1265
+      "price": 1289.6
     },
     "US02079K3059": {
       "name": "Alphabet A",
-      "price": 271.025
-    },
-    "US58733R1023": {
-      "name": "MercadoLibre",
-      "price": 1411.9
+      "price": 270.175
     },
     "US78409V1044": {
       "name": "S&P Global",
-      "price": 440.4
+      "price": 441.4
     },
     "US8725401090": {
       "name": "TJX Companies",
-      "price": 129.25
+      "price": 132.26
     },
     "IE00B4L5Y983": {
       "name": "iShares Core MSCI World (Acc)",
-      "price": 131.455
+      "price": 132.285
     },
     "IE00B5BMR087": {
       "name": "iShares Core S&P 500 (Acc)",
-      "price": 743.65
+      "price": 749.16
     },
     "IE00B5L8K969": {
       "name": "iShares MSCI Emerging Markets Asia (Acc)",
-      "price": 237.2
+      "price": 236.55
     }
   }
 }
