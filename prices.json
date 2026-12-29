@@ -4,63 +4,63 @@
   "prices": {
     "SE0017486897": {
       "name": "Atlas Copco B",
-      "price": 15.3
+      "price": 15.27
     },
     "US46120E6023": {
       "name": "Intuitive Surgical",
-      "price": 408.975
+      "price": 409.225
     },
     "US57636Q1040": {
       "name": "MasterCard A",
-      "price": 640.55
+      "price": 642.2
     },
     "US92243G1085": {
       "name": "Vaxcyte",
-      "price": 41.5
-    },
-    "FR0000121972": {
-      "name": "Schneider Electric",
-      "price": 237.425
-    },
-    "IE000S9YS762": {
-      "name": "Linde",
-      "price": 479.85
-    },
-    "NL0010273215": {
-      "name": "ASML",
-      "price": 1297.2
-    },
-    "US02079K3059": {
-      "name": "Alphabet A",
-      "price": 270.2
-    },
-    "US78409V1044": {
-      "name": "S&P Global",
-      "price": 441.7
-    },
-    "US8725401090": {
-      "name": "TJX Companies",
-      "price": 132.23
-    },
-    "IE00B4L5Y983": {
-      "name": "iShares Core MSCI World (Acc)",
-      "price": 132.605
-    },
-    "IE00B5BMR087": {
-      "name": "iShares Core S&P 500 (Acc)",
-      "price": 751.12
-    },
-    "IE00B5L8K969": {
-      "name": "iShares MSCI Emerging Markets Asia (Acc)",
-      "price": 238.85
+      "price": 41.1
     },
     "US78392B1070": {
       "name": "SK Hynix GDR",
-      "price": 797
+      "price": 790
+    },
+    "FR0000121972": {
+      "name": "Schneider Electric",
+      "price": 238.55
+    },
+    "IE000S9YS762": {
+      "name": "Linde",
+      "price": 479.4
+    },
+    "NL0010273215": {
+      "name": "ASML",
+      "price": 1298.3
+    },
+    "US02079K3059": {
+      "name": "Alphabet A",
+      "price": 268.8
     },
     "US58733R1023": {
       "name": "MercadoLibre",
-      "price": 1404.6
+      "price": 1407.5
+    },
+    "US78409V1044": {
+      "name": "S&P Global",
+      "price": 441.4
+    },
+    "US8725401090": {
+      "name": "TJX Companies",
+      "price": 132.39
+    },
+    "IE00B4L5Y983": {
+      "name": "iShares Core MSCI World (Acc)",
+      "price": 132.645
+    },
+    "IE00B5BMR087": {
+      "name": "iShares Core S&P 500 (Acc)",
+      "price": 751.37
+    },
+    "IE00B5L8K969": {
+      "name": "iShares MSCI Emerging Markets Asia (Acc)",
+      "price": 239.25
     }
   }
 }
