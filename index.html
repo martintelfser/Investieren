@@ -57,6 +57,10 @@ nav .mc{position:absolute;left:50%;top:-34px;transform:translateX(-50%);width:66
 .btn{min-height:44px;padding:0 16px;border-radius:12px;background:var(--chip);font-weight:700}
 .btn.pri{background:var(--acc);color:#fff}.btn.del{color:var(--neg)}
 .btn.block{width:100%}
+.prow[data-sec=quality],.prow[data-sec=sell]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.mvC{position:fixed;z-index:60;background:var(--card);border:0;border-radius:14px;padding:10px 6px;box-shadow:0 12px 30px #0c122345;pointer-events:none;transform:rotate(-1.2deg)}.mvS{opacity:.25}
+.mvT{outline:2.5px dashed #7F77DD;outline-offset:-1px}.mvT.on,.mvD.on{background:light-dark(#eeecfd,#2b2850)}
+.mvD{position:fixed;z-index:55;left:12px;right:12px;max-width:616px;margin:0 auto;height:76px;border-radius:18px;border:2.5px dashed #7F77DD;background:var(--card);color:var(--acc);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;pointer-events:none;box-shadow:0 6px 20px #0c122330}.mvD .ico{margin:0}
 .prow{gap:8px}.mr{width:40px;height:40px;flex:none}.mr text{font-size:10px;font-weight:700;fill:var(--ink)}
 .dg{width:62px;text-align:right;font-size:12px;line-height:1.35;flex:none;font-variant-numeric:tabular-nums}.dg b{font-weight:700}.dv{width:74px;text-align:right;font-weight:700;flex:none}
 .ar{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px;margin-right:3px}
@@ -532,10 +536,33 @@ function posRows(list,secK){
   return h?colHead()+h:'<div class="hint">Noch keine Position.</div>';
 }
 function secHead(k,title,n,v){var o=!!sec()[k],SI={etfs:['world','v'],quality:['castle','b'],sell:['tag','b'],crypto:['btc','r']}[k];return '<button class="sech" data-a="secToggle" data-k="'+k+'" aria-expanded="'+o+'">'+itl(SI[0],SI[1])+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(o?'M6 9l6 6 6-6':'M9 6l6 6-6 6')+'"/></svg><span class="l">'+n+' '+title+'</span><span class="num">'+eur0(v)+'</span></button>'}
+/* Titel gedrückt halten und zwischen Compounder und Verkaufskandidaten ziehen */
+var MV=null,MVN={quality:'Quality – Compounder',sell:'Verkaufskandidaten'};
+function mvDo(id,from,to){var i=S[from].findIndex(function(p){return p.id===id});if(i<0)return;var p=S[from].splice(i,1)[0];if(to==='quality'&&p.target==null)p.target=0;S[to].push(p);sec()[to]=1;try{localStorage.setItem('investieren.sec',JSON.stringify(sec()))}catch(e){}persist();render(true);toast(shortN(p.name)+' ist jetzt bei '+(to==='sell'?'Verkaufskandidaten':'Compounder'))}
+function mvEnd(ok){var m=MV;if(!m)return;MV=null;clearTimeout(m.t);if(!m.c)return;m.c.remove();if(m.d)m.d.remove();document.querySelectorAll('.mvS,.mvT').forEach(function(e){e.classList.remove('mvS','mvT','on')});
+  /* der Klick nach dem Loslassen soll den Titel nicht öffnen */
+  var kill=function(e){e.stopPropagation();e.preventDefault()};document.addEventListener('click',kill,true);setTimeout(function(){document.removeEventListener('click',kill,true)},350);if(ok&&m.on)mvDo(m.id,m.from,m.to)}
+function mvGo(){var m=MV,q=m.r.getBoundingClientRect(),c=m.r.cloneNode(true),top=document.querySelector('header').getBoundingClientRect().bottom,bot=document.querySelector('nav').getBoundingClientRect().top;
+  if(!m.r.isConnected||!$('sheet').hidden){MV=null;return}
+  m.dy=m.y-q.top;c.classList.add('mvC');c.style.left=(q.left-6)+'px';c.style.width=(q.width+12)+'px';c.style.top=q.top+'px';document.body.appendChild(c);m.c=c;m.r.classList.add('mvS');
+  m.box=document.querySelector('[data-box='+m.to+']');var b=m.box.getBoundingClientRect();
+  /* Zielbereich nicht zu sehen: Ablagefläche am Rand */
+  if(Math.min(b.bottom,bot-34)-Math.max(b.top,top)<70){var d=document.createElement('div');d.className='mvD';d.innerHTML=ic(m.to==='sell'?'tag':'castle')+MVN[m.to];d.style.top=(m.to==='sell'?bot-34-86:top+10)+'px';document.body.appendChild(d);m.d=d}else m.box.classList.add('mvT');
+  try{navigator.vibrate&&navigator.vibrate(18)}catch(e){}}
+function mvMove(x,y){var m=MV;m.c.style.top=(y-m.dy)+'px';var z=m.d||m.box,b=z.getBoundingClientRect();m.on=y>=b.top-(m.d?14:0)&&y<=b.bottom+(m.d?40:0);z.classList.toggle('on',m.on)}
+function mvStart(e,x,y){var r=e.target.closest&&e.target.closest('#view .prow[data-sec=quality],#view .prow[data-sec=sell]');mvEnd(false);if(!r)return;MV={r:r,x:x,y:y,id:r.dataset.id,from:r.dataset.sec,to:r.dataset.sec==='sell'?'quality':'sell'};MV.t=setTimeout(mvGo,380)}
+(function(){var far=function(x,y){return Math.abs(x-MV.x)>9||Math.abs(y-MV.y)>9},stop=function(){clearTimeout(MV.t);MV=null};
+  document.addEventListener('touchstart',function(e){if(e.touches.length>1)return mvEnd(false);mvStart(e,e.touches[0].clientX,e.touches[0].clientY)},{passive:true});
+  document.addEventListener('touchmove',function(e){if(!MV)return;var t=e.touches[0];if(!MV.c){if(far(t.clientX,t.clientY))stop();return}if(e.cancelable)e.preventDefault();mvMove(t.clientX,t.clientY)},{passive:false});
+  document.addEventListener('touchend',function(){mvEnd(true)});document.addEventListener('touchcancel',function(){mvEnd(false)});
+  document.addEventListener('contextmenu',function(e){if(MV||e.target.closest&&e.target.closest('.prow[data-sec=quality],.prow[data-sec=sell]'))e.preventDefault()});
+  var ms=false;document.addEventListener('mousedown',function(e){if(e.button||e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;ms=true;mvStart(e,e.clientX,e.clientY)});
+  document.addEventListener('mousemove',function(e){if(!MV||!ms)return;if(!MV.c){if(far(e.clientX,e.clientY))stop();return}e.preventDefault();mvMove(e.clientX,e.clientY)});
+  document.addEventListener('mouseup',function(){if(ms){ms=false;mvEnd(true)}})})();
 function vDepot(){
   var t=T(),tot=t.value||1,al=S.alloc||{};DTOT=tot;var h=depotBox(t);
   [['etfs','ETFs'],['quality','Quality – Compounder'],['sell','Verkaufskandidaten']].forEach(function(x){
-    var l=S[x[0]];h+='<div class="card">'+secHead(x[0],x[1],l.length,sum(l,val));
+    var l=S[x[0]];h+='<div class="card" data-box="'+x[0]+'">'+secHead(x[0],x[1],l.length,sum(l,val));
     if(sec()[x[0]])h+=posRows(l,x[0])+(x[0]==='etfs'?'<button class="add" data-a="buyNew">+ Kauf hinzufügen</button>':'<button class="add" data-a="posNew" data-sec="'+x[0]+'">+ Position hinzufügen</button>');
     h+='</div>'});
   var g={};S.crypto.forEach(function(c){(g[c.coin]=g[c.coin]||[]).push(c)});var live=cryLive().ok;
