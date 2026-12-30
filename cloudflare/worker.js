@@ -68,7 +68,7 @@ const zahl = x => typeof x === "number" && isFinite(x), text = (x, n) => String(
 // Nur bekannte Felder übernehmen
 function sauber(c) {
   const on = { tg: !!c?.on?.tg, tr: !!c?.on?.tr, ms: !!c?.on?.ms };
-  const tg = (Array.isArray(c?.tg) ? c.tg : []).slice(0, 2000).filter(x => /^[A-Z]{2}[A-Z0-9]{10}$/.test(x?.i) && zahl(x.z) && x.z > 0).map(x => ({ id: text(x.id, 40), i: x.i, n: text(x.n, 60), r: x.r === "d" ? "d" : "u", z: x.z }));
+  const tg = (Array.isArray(c?.tg) ? c.tg : []).slice(0, 2000).filter(x => /^(cg:[a-z0-9-]{1,60}|[A-Z]{2}[A-Z0-9]{10})$/.test(x?.i) && zahl(x.z) && x.z > 0).map(x => ({ id: text(x.id, 40), i: x.i, n: text(x.n, 60), r: x.r === "d" ? "d" : "u", z: x.z }));
   let ms = null;
   if (Array.isArray(c?.ms?.m)) { ms = { m: c.ms.m.slice(0, 50).filter(x => zahl(x?.[1]) && x[1] > 0).map(x => [text(x[0], 40), x[1]]), a: {} }; for (const [k, v] of Object.entries(c.ms.a || {}).slice(0, 200)) if (/^(cg:[a-z0-9-]{1,60}|[A-Z]{2}[A-Z0-9]{10})$/.test(k) && zahl(v?.[0]) && zahl(v?.[1]) && v[1] > 0) ms.a[k] = [v[0], v[1]] }
   return { on, tg, ms };
@@ -82,19 +82,19 @@ async function handel(env, w) {
   return JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: roh(w.n) }, key, roh(w.c))));
 }
 const kurz = n => { const d = n.match(/^(.*?\b(?:Long|Short)\b)/); return (d ? d[1] : n.replace(/^iShares (Core )?/, "").replace(/ \((Acc|Dist)\)$/, "")).slice(0, 60) };
-const euro = z => z.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
+const euro = z => z.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: z < 1 ? 4 : 2 }) + " €";
 const liste = l => l.slice(0, 4).join(", ") + (l.length > 4 ? " und " + (l.length - 4) + " weitere" : "");
 
 // Was ist zu melden? Gibt Nachrichten samt Merkposten zurück
 function pruefen(cfg, run, preise, trades, krypto) {
-  const aus = [], P = i => preise[i]?.price;
+  const aus = [], P = i => i.startsWith("cg:") ? krypto?.[i.slice(3)]?.eur : preise[i]?.price;
   if (cfg.on.tg) {
     const hit = cfg.tg.filter(x => zahl(P(x.i)) && P(x.i) > 0 && (x.r === "u" ? P(x.i) >= x.z : P(x.i) <= x.z)).map(x => ({ ...x, k: `tg:${x.id}:${x.r}:${x.z}` })).filter(x => !run.done[x.k]);
     if (hit.length > 3) aus.push({ m: { titel: hit.length + " Kursziele erreicht", text: liste(hit.map(x => x.n)), go: "tg", id: "tg" + Date.now() }, k: hit.map(x => x.k) });
     else hit.forEach(x => aus.push({ m: { titel: "Kursziel erreicht: " + x.n, text: `Der Kurs ist auf ${euro(P(x.i))} ${x.r === "u" ? "gestiegen" : "gefallen"}. Dein Ziel: ${euro(x.z)}`, go: "tg", id: x.k }, k: [x.k] }));
   }
   if (cfg.on.ms && cfg.ms) {
-    let s = 0, r = 0; for (const [k, [a, b]] of Object.entries(cfg.ms.a)) { const p = k.startsWith("cg:") ? krypto?.[k.slice(3)]?.eur : P(k); s += a; r += a * (zahl(p) && p > 0 ? p / b : 1) }
+    let s = 0, r = 0; for (const [k, [a, b]] of Object.entries(cfg.ms.a)) { const p = P(k); s += a; r += a * (zahl(p) && p > 0 ? p / b : 1) }
     const hit = cfg.ms.m.filter(x => (r + 100 - s) / 100 >= x[1] && !run.done["ms:" + x[0]]);
     if (hit.length) aus.push({ m: { titel: "Meilenstein erreicht", text: "Tippen und ansehen, welcher es ist.", go: "ms", id: "ms" }, k: hit.map(x => "ms:" + x[0]) });
   }
@@ -106,17 +106,39 @@ function pruefen(cfg, run, preise, trades, krypto) {
   return aus;
 }
 
-async function lauf(env) {
+// Kryptokurse in Euro: CoinGecko, ersatzweise Binance (nur für die Coins mit Kursziel)
+async function kryptokurse(ids, ziele) {
+  try { const r = await fetch("https://api.coingecko.com/api/v3/simple/price?vs_currencies=eur&ids=" + ids.join(","), { headers: { "User-Agent": "Investieren" } }); if (r.ok) return await r.json() } catch { }
+  try {
+    const m = {}; for (const x of ziele) if (/^[A-Z0-9]{2,10}$/.test(x.n)) m[x.n + "USDT"] = x.i.slice(3);
+    const r = await fetch("https://data-api.binance.vision/api/v3/ticker/price?symbols=" + encodeURIComponent(JSON.stringify([...Object.keys(m), "EURUSDT"]))); if (!r.ok) return null;
+    const l = await r.json(), eu = +l.find(x => x.symbol === "EURUSDT").price, o = {}; for (const x of l) if (m[x.symbol]) o[m[x.symbol]] = { eur: +x.price / eu };
+    return o;
+  } catch { return null }
+}
+
+async function lauf(env, ev) {
   const [cfg, run0, subs] = await Promise.all([env.KV.get("cfg"), env.KV.get("run"), env.KV.get("subs")]);
   if (!cfg || !subs || !Object.keys(subs).length || !(cfg.on.tg || cfg.on.tr || cfg.on.ms)) return "nichts eingeschaltet";
   const run = { done: {}, ...run0 }, lade = async f => { const r = await fetch(BASE + f + "?t=" + Date.now(), { cf: { cacheTtl: 0 } }); if (!r.ok) throw new Error(f + " " + r.status); return r.text() };
   const [pt, bt] = await Promise.all([lade("prices.json"), lade("buys.json")]), h = await hash(pt + bt);
-  if (run.h === h) return "keine neuen Daten";
+  // Krypto-Ziele einmal am Tag: zusammen mit neuen Kursen, sonst (z. B. am Wochenende) einmal ab 17 Uhr
+  const [tag, std] = new Date(ev).toLocaleString("sv-SE", { timeZone: "Europe/Rome" }).split(/[ :]/);
+  const offen = cfg.on.tg ? cfg.tg.filter(x => x.i.startsWith("cg:") && !run.done[`tg:${x.id}:${x.r}:${x.z}`]) : [];
+  if (run.h === h) {
+    if (!offen.length || run.kd === tag || +std < 17) return "keine neuen Daten";
+    const kr = await kryptokurse(offen.map(x => x.i.slice(3)), offen); let n = 0, alle = true;
+    for (const x of pruefen({ on: { tg: true }, tg: offen }, run, {}, null, kr)) if (await senden(env, x.m)) { n++; x.k.forEach(k => { run.done[k] = Date.now() }) } else alle = false;
+    if (kr && alle) run.kd = tag;
+    if (n || kr) await env.KV.put("run", run);
+    return n + " Krypto-Nachrichten gesendet" + (kr ? "" : ", keine Kurse");
+  }
   const preise = JSON.parse(pt).prices || {}, w = JSON.parse(bt).w;
   let trades = null, krypto = null;
   if (w) try { trades = await handel(env, w) } catch (e) { console.error(JSON.stringify({ msg: "Käufe nicht lesbar", fehler: String(e) })) }
-  const cg = Object.keys(cfg.ms?.a || {}).filter(k => k.startsWith("cg:")).map(k => k.slice(3));
-  if (cfg.on.ms && cg.length) try { const r = await fetch("https://api.coingecko.com/api/v3/simple/price?vs_currencies=eur&ids=" + cg.join(","), { headers: { "User-Agent": "Investieren" } }); if (r.ok) krypto = await r.json() } catch { }
+  const cg = [...new Set([...offen.map(x => x.i.slice(3)), ...(cfg.on.ms ? Object.keys(cfg.ms?.a || {}).filter(k => k.startsWith("cg:")).map(k => k.slice(3)) : [])])];
+  if (cg.length) krypto = await kryptokurse(cg, offen);
+  if (krypto) run.kd = tag;
   let alles = true, n = 0; const seen = new Set(run.seen || []);
   for (const x of pruefen(cfg, run, preise, trades, krypto)) {
     if (await senden(env, x.m)) { n++; (x.k || []).forEach(k => { run.done[k] = Date.now() }); (x.s || []).forEach(k => seen.add(k)) } else alles = false;
@@ -132,7 +154,7 @@ async function lauf(env) {
 }
 
 export default {
-  async scheduled(ev, env0) { const env = mitSpeicher(env0); console.log(JSON.stringify({ msg: await lauf(env) })) },
+  async scheduled(ev, env0) { const env = mitSpeicher(env0); console.log(JSON.stringify({ msg: await lauf(env, ev.scheduledTime) })) },
   async fetch(req, env0) {
     if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
     if (req.method !== "POST") return new Response("Investieren-Benachrichtigung läuft.", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
