@@ -28,7 +28,7 @@ for (const t of seen.values()) {
 const gone = new Set(), X = [];
 for (const t of [...seen.values()].filter(t => t.id.startsWith("CANCEL-") && t.security)) {
   const id = t.id.slice(7), m = seen.get(id) ?? [...seen.values()].filter(u => !u.isCancellation && !gone.has(u.id) && u.status === "SETTLED" && u.security && u.security.isin === t.security.isin && u.security.side === t.security.side && Number(u.security.quantity) === Number(t.security.quantity) && Number(u.security.amount) === -Number(t.security.amount) && u.lastEventAt < t.lastEventAt).sort((a, b) => a.lastEventAt < b.lastEventAt ? 1 : -1)[0];
-  if (m) { gone.add(m.id); X.push({i: m.id, s: m.security.isin, n: String(m.description).trim(), q: Number(m.security.quantity)}); }
+  if (m) { gone.add(m.id); X.push({i: m.id, s: m.security.isin, n: String(m.description).trim(), q: Number(m.security.quantity), d: day(t.lastEventAt)}); }
 }
 const kind = n => der(n) ? "d" : etf(n) ? "e" : "a";
 for (const t of seen.values()) {
@@ -54,11 +54,22 @@ for (const t of seen.values()) {
 }
 B.sort((a, b) => a.z - b.z); V.sort((a, b) => a.z - b.z);
 // Feste Größe, damit die Dateigröße nichts über die Zahl der Buchungen verrät
-let txt = JSON.stringify({t: Date.now(), b: B, v: V, x: X}); const n = enc.encode(txt).length, size = Math.ceil((n + 1) / 16384) * 16384; txt += " ".repeat(size - n);
-const pub = await S.importKey("raw", Buffer.from(key.pub, "base64"), {name: "ECDH", namedCurve: "P-256"}, false, []);
-const eph = await S.generateKey({name: "ECDH", namedCurve: "P-256"}, true, ["deriveBits"]);
-const bits = await S.deriveBits({name: "ECDH", public: pub}, eph.privateKey, 256), iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
-const aes = await S.deriveKey({name: "HKDF", hash: "SHA-256", salt: iv, info: enc.encode("investieren-kaeufe-1")}, await S.importKey("raw", bits, "HKDF", false, ["deriveKey"]), {name: "AES-GCM", length: 256}, false, ["encrypt"]);
-const c = await S.encrypt({name: "AES-GCM", iv}, aes, enc.encode(txt));
-writeFileSync(join(root, "buys.json"), JSON.stringify({v: 1, e: b64(await S.exportKey("raw", eph.publicKey)), n: b64(iv), c: b64(c)}) + "\n");
+async function geheim(pubB64, daten, block, info) {
+  let txt = JSON.stringify(daten); const n = enc.encode(txt).length; txt += " ".repeat(Math.ceil((n + 1) / block) * block - n);
+  const pub = await S.importKey("raw", Buffer.from(pubB64, "base64"), {name: "ECDH", namedCurve: "P-256"}, false, []);
+  const eph = await S.generateKey({name: "ECDH", namedCurve: "P-256"}, true, ["deriveBits"]);
+  const bits = await S.deriveBits({name: "ECDH", public: pub}, eph.privateKey, 256), iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const aes = await S.deriveKey({name: "HKDF", hash: "SHA-256", salt: iv, info: enc.encode(info)}, await S.importKey("raw", bits, "HKDF", false, ["deriveKey"]), {name: "AES-GCM", length: 256}, false, ["encrypt"]);
+  return {e: b64(await S.exportKey("raw", eph.publicKey)), n: b64(iv), c: b64(await S.encrypt({name: "AES-GCM", iv}, aes, enc.encode(txt)))};
+}
+const out = {v: 1, ...await geheim(key.pub, {t: Date.now(), b: B, v: V, x: X}, 16384, "investieren-kaeufe-1")};
+// Für den Benachrichtigungsdienst: nur Kennung (gehasht), Art und Name der letzten 14 Tage, keine Mengen oder Preise
+if (key.melden) {
+  const ab = [key.since, day(Date.now() - 14 * 864e5)].sort()[1], h = async t => b64(await S.digest("SHA-256", enc.encode(t))).slice(0, 16), L = [];
+  for (const x of B) if (x.d >= ab) L.push({h: await h(x.i), a: "k", n: x.n});
+  for (const x of V) if (x.d >= ab) L.push({h: await h(x.i), a: x.o ? "o" : "v", n: x.n});
+  for (const x of X) if (x.d >= ab) L.push({h: await h("X" + x.i), a: "s", n: x.n});
+  out.w = await geheim(key.melden, L, 8192, "investieren-melden-1");
+}
+writeFileSync(join(root, "buys.json"), JSON.stringify(out) + "\n");
 console.log("buys.json verschlüsselt geschrieben." + (partial ? " ACHTUNG: stornierte Order mit Teilausführung gefunden, bitte im Bericht nennen (ohne Mengen)." : ""));
